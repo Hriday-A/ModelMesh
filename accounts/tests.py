@@ -249,3 +249,42 @@ class ExplainLinkTests(AccountsTestCase):
 
         RoutingDecision.objects.create(request_log=self.log, category="chat", classifier_used="trained")
         self.assertContains(self.detail(), reverse("router:explain", args=[self.log.pk]))
+
+
+class CostFilterTests(TestCase):
+    def test_units_follow_the_provider(self):
+        from decimal import Decimal
+
+        from accounts.templatetags.costs import cost
+
+        self.assertEqual(cost(RequestLog(provider="lumen", cost_usd=Decimal("0.0012"))), "0.001200 coins")
+        self.assertEqual(cost(RequestLog(provider="anthropic", cost_usd=Decimal("0.0012"))), "$0.001200")
+        self.assertEqual(cost(RequestLog(provider="mock", cost_usd=0)), "free")
+        self.assertEqual(cost(RequestLog(provider="", cost_usd=0)), "—")
+        self.assertEqual(cost("2.5", "lumen"), "2.500000 coins")
+
+
+class ProductionSettingsTests(TestCase):
+    def run_check(self, **env):
+        import os
+        import subprocess
+        import sys
+
+        from django.conf import settings
+
+        full_env = {**os.environ, "DJANGO_SECRET_KEY": "", **env}
+        return subprocess.run(
+            [sys.executable, "manage.py", "check", "--deploy"],
+            cwd=settings.BASE_DIR, env=full_env, capture_output=True, text=True,
+        )
+
+    def test_debug_off_requires_a_secret_key(self):
+        result = self.run_check(DJANGO_DEBUG="false")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Set DJANGO_SECRET_KEY", result.stderr)
+
+    def test_debug_off_with_a_key_passes_the_deploy_checks(self):
+        result = self.run_check(
+            DJANGO_DEBUG="false", DJANGO_SECRET_KEY="x" * 60, DJANGO_ALLOWED_HOSTS="modelmesh.example.com"
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

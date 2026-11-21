@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load costs %}
 {% block title %}History{% endblock %}
 {% block content %}
 <h1>Request history</h1>
@@ -25,7 +26,7 @@
           <td>{{ log.get_source_display }}</td>
           <td><span class="badge {{ log.status }}">{{ log.get_status_display }}</span></td>
           <td>{{ log.latency_ms }} ms</td>
-          <td>${{ log.cost_usd|floatformat:6 }}</td>
+          <td>{{ log|cost }}</td>
         </tr>
       {% endfor %}
       </tbody>

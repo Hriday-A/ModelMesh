@@ -3,7 +3,7 @@
 - **Status:** all four apps merged into `main` and tested together. README updated for the finished first draft.
 - **Branch:** `main` (merges everyone's pull requests)
 - **Wireframe screens:** 1–8 (Home, Sign up, Log in, Playground, History, Request detail, API Keys, Profile)
-- **Last updated:** 2026-11-09
+- **Last updated:** 2026-11-21
 
 ## Built so far
 
@@ -37,3 +37,17 @@
 ## Used by
 
 Every app reads `RequestLog` and extends `base.html`.
+
+## P2-A4 tasks (due 2026-12-08)
+
+- [x] Production settings: secret key required when debug is off, allowed hosts and CSRF origins from the environment, HTTPS-only cookies and redirect, HSTS, WhiteNoise for static files, `DATABASE_URL` support, console logging without prompt text.
+- [x] Server setup: `gunicorn.conf.py` (one worker, 4 threads, 400 s timeout, embedding-model warm-up), `Procfile`, `build.sh`, `.python-version`, CPU-only PyTorch for Linux.
+- [x] Checked that Lumen is reachable off campus, so a public host works.
+- [x] Measured memory: about 400 MB per worker with the classifier loaded, so a 1 GB plan.
+- [x] Tested production mode locally with gunicorn (see `docs/deployment.md`).
+- [x] Shared `{{ log|cost }}` template filter (`accounts/templatetags/costs.py`): Lumen in coins, mock as free, others in dollars. Used on the Playground, History and request detail. Manoj (Usage page) and Srinath (router pages) can load it with `{% load costs %}`.
+- [x] `docs/deployment.md` and the README's deploy section.
+- [ ] Create the host account and deploy; add the live URL to the README and `docs/deployment.md`.
+- [ ] Live Lumen test on the deployed site.
+- [ ] Merge the team's P2-A4 pull requests as they arrive; run `migrate` on the host after the `AIModel`/`RouterModel` merge.
+- [ ] Final secret scan, fresh-clone test and push by 2026-12-07.

@@ -61,8 +61,10 @@ takes priority. Only `LUMEN_API_KEY` is needed to get real answers.
 | `MODELMESH_ROUTER` | `router.services.route` | Function that picks the model. `accounts.services.default_router` uses the single-model route below instead |
 | `MODELMESH_PROVIDER` | `mock` | For `default_router` only: `mock` runs offline, `anthropic` calls one Anthropic model |
 | `ANTHROPIC_API_KEY`, `MODELMESH_DEFAULT_MODEL` | none | For `default_router` with `MODELMESH_PROVIDER=anthropic` |
-| `DJANGO_SECRET_KEY` | development key | Set this to your own value for any deployment |
-| `DJANGO_DEBUG` | `true` | Set to `false` for any deployment |
+| `DJANGO_DEBUG` | `true` | `false` in production |
+| `DJANGO_SECRET_KEY` | development key | Required when `DJANGO_DEBUG=false`; the app won't start without it |
+| `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` | none | The site's hostname and `https://` origin, comma-separated, in production |
+| `DATABASE_URL` | local SQLite | A hosted database, such as Postgres, in production |
 
 ## Try the AI
 
@@ -100,11 +102,18 @@ for labeled mock answers.
 Full details: [docs/ai_plan.md](docs/ai_plan.md). Evaluation results: [docs/eval/router_eval.md](docs/eval/router_eval.md).
 To rebuild the benchmark or retrain, follow [router/benchmark/README.md](router/benchmark/README.md).
 
+## Deploy
+
+The repo includes everything a Python host needs: `build.sh`, a `Procfile`, `gunicorn.conf.py` and
+production settings. Use a plan with at least 1 GB of memory and a hosted Postgres database. Steps,
+measurements and checks: [docs/deployment.md](docs/deployment.md).
+
 ## Project documents
 
 - [Updated product scope](docs/product_scope.md)
 - [AI implementation plan](docs/ai_plan.md)
 - [Roadmap](docs/roadmap.md)
+- [Deployment](docs/deployment.md)
 - [Router evaluation](docs/eval/router_eval.md)
 - [Team build status](docs/status/README.md)
 

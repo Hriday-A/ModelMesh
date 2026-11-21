@@ -6,6 +6,7 @@ it sends every prompt to one model, or returns a mock reply when
 MODELMESH_PROVIDER is "mock" so the app works without an API key.
 """
 
+import logging
 import time
 from decimal import Decimal
 
@@ -13,6 +14,8 @@ from django.conf import settings
 from django.utils.module_loading import import_string
 
 from .models import RequestLog
+
+logger = logging.getLogger(__name__)
 
 class ProviderError(Exception):
     """Raised by a router or provider when a completion could not be produced."""
@@ -93,4 +96,9 @@ def run_prompt(user, prompt, source, priority="balanced", api_key=None):
         log.cost_usd = estimate_cost(log.model_used, log.input_tokens, log.output_tokens)
     log.latency_ms = int((time.perf_counter() - start) * 1000)
     log.save()
+    # Metadata only: prompts and answers stay out of the logs.
+    if log.status == "error":
+        logger.warning("Request %s (%s) failed after %d ms: %s", log.pk, source, log.latency_ms, log.error_message)
+    else:
+        logger.info("Request %s (%s) answered by %s in %d ms", log.pk, source, log.model_used, log.latency_ms)
     return log

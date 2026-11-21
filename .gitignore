@@ -9,3 +9,6 @@ db.sqlite3
 *.safetensors
 *.pt
 *.npy
+
+# collectstatic output
+staticfiles/

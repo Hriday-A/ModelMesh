@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load costs %}
 {% block title %}Playground{% endblock %}
 {% block content %}
 <h1>Playground</h1>
@@ -23,7 +24,7 @@
           <div><dt>Model</dt><dd>{{ result.model_used|default:"—" }}</dd></div>
           <div><dt>Latency</dt><dd>{{ result.latency_ms }} ms</dd></div>
           <div><dt>Tokens</dt><dd>{{ result.total_tokens }}</dd></div>
-          <div><dt>Cost</dt><dd>${{ result.cost_usd|floatformat:6 }}</dd></div>
+          <div><dt>Cost</dt><dd>{{ result|cost }}</dd></div>
         </dl>
         {% if result.routing_reason %}<p class="muted"><strong>Why this model?</strong> {{ result.routing_reason }}</p>{% endif %}
         {% if result.routing_decision %}<p><a href="{% url 'router:explain' result.pk %}">{% if result.status == 'error' %}See how the router tried each model{% else %}Explain &amp; rate this answer{% endif %} →</a></p>{% endif %}
