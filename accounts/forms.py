@@ -68,8 +68,20 @@ class HistoryFilterForm(forms.Form):
     q = forms.CharField(required=False, label="Search", widget=forms.TextInput(attrs={"placeholder": "Search prompts"}))
     status = forms.ChoiceField(required=False, choices=[("", "Any status")] + RequestLog.STATUS_CHOICES)
     source = forms.ChoiceField(required=False, choices=[("", "Any source")] + RequestLog.SOURCE_CHOICES)
+    model = forms.ChoiceField(required=False, choices=[("", "Any model")])
     date_from = forms.DateField(required=False, label="From", widget=forms.DateInput(attrs={"type": "date"}))
     date_to = forms.DateField(required=False, label="To", widget=forms.DateInput(attrs={"type": "date"}))
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if user is not None:
+            # Only models that answered this user. order_by() replaces RequestLog's default
+            # -created_at ordering, which would otherwise break distinct().
+            used = (
+                user.request_logs.exclude(model_used="")
+                .order_by("model_used").values_list("model_used", flat=True).distinct()
+            )
+            self.fields["model"].choices = [("", "Any model")] + [(name, name) for name in used]
 
     def filter(self, queryset):
         if not self.is_valid():
@@ -81,6 +93,8 @@ class HistoryFilterForm(forms.Form):
             queryset = queryset.filter(status=data["status"])
         if data["source"]:
             queryset = queryset.filter(source=data["source"])
+        if data["model"]:
+            queryset = queryset.filter(model_used=data["model"])
         if data["date_from"]:
             queryset = queryset.filter(created_at__date__gte=data["date_from"])
         if data["date_to"]:

@@ -3,13 +3,14 @@ import csv
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpResponse
+from django.shortcuts import redirect
 from django.urls import reverse_lazy
+from django.utils import timezone
 from django.views import View
 from django.views.generic import TemplateView, UpdateView
 
 from .forms import RangeForm, UsageLimitForm
-from .models import UsageLimit
-from .services import logs_in_range, month_summary, usage_summary
+from .services import limits_for, logs_in_range, month_summary, usage_summary
 
 
 def selected_range(request):
@@ -53,7 +54,7 @@ class UsageLimitView(LoginRequiredMixin, UpdateView):
     success_url = reverse_lazy("analytics:limits")
 
     def get_object(self, queryset=None):
-        usage_limit, _ = UsageLimit.objects.get_or_create(user=self.request.user)
+        usage_limit = limits_for(self.request.user)
         # The form copies submitted values onto the object before checking them,
         # so keep the saved budget for the "This month" box.
         self.saved_budget = usage_limit.monthly_budget_usd
@@ -67,3 +68,14 @@ class UsageLimitView(LoginRequiredMixin, UpdateView):
     def form_valid(self, form):
         messages.success(self.request, "Settings saved.")
         return super().form_valid(form)
+
+
+class ClearCacheView(LoginRequiredMixin, View):
+    """POST only. From now on, answers saved before this moment are not reused. History is kept."""
+
+    def post(self, request):
+        usage_limit = limits_for(request.user)
+        usage_limit.cache_cleared_at = timezone.now()
+        usage_limit.save(update_fields=["cache_cleared_at", "updated_at"])
+        messages.success(request, "Cache cleared. Your next prompts will get fresh answers from the models.")
+        return redirect("analytics:limits")

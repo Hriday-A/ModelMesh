@@ -8,7 +8,9 @@ from django.db import models
 class UsageLimit(models.Model):
     """A user's rate limit, monthly budget and cache settings (Screen 14).
 
-    Created the first time the user opens the Quotas & cache page.
+    Created with the defaults the first time the user opens the Quotas & cache page or
+    sends a prompt. accounts.services.run_prompt() enforces it through analytics.services.
+    The budget is in the provider's own unit (coins for UIUC Lumen), like RequestLog.cost_usd.
     """
 
     CACHE_TTL_CHOICES = [
@@ -29,10 +31,12 @@ class UsageLimit(models.Model):
         max_digits=8,
         decimal_places=2,
         default=Decimal("10.00"),
-        validators=[MinValueValidator(Decimal("0.01"), "Enter a monthly budget of at least $0.01.")],
+        validators=[MinValueValidator(Decimal("0.01"), "Enter a monthly budget of at least 0.01.")],
     )
     cache_enabled = models.BooleanField(default=True, help_text="Reuse the stored answer when the same prompt is sent again.")
     cache_ttl_minutes = models.PositiveIntegerField(choices=CACHE_TTL_CHOICES, default=60)
+    # Set by "Clear cache": answers saved before this moment are never reused.
+    cache_cleared_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):

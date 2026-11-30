@@ -1,9 +1,10 @@
 """Runs a prompt through ModelMesh and records it in RequestLog.
 
-Views call run_prompt(). run_prompt() asks the router (settings.MODELMESH_ROUTER)
-for a completion. Until the Router app (Part 3) exists, default_router() is used:
-it sends every prompt to one model, or returns a mock reply when
-MODELMESH_PROVIDER is "mock" so the app works without an API key.
+Views call run_prompt(). run_prompt() first applies the user's rate limit, cache and
+monthly budget (analytics app), then asks the router (settings.MODELMESH_ROUTER) for a
+completion. default_router() is the simple fallback router: it sends every prompt to one
+model, or returns a mock reply when MODELMESH_PROVIDER is "mock" so the app works
+without an API key.
 """
 
 import logging
@@ -12,6 +13,8 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.utils.module_loading import import_string
+
+from analytics.services import check_budget, check_rate_limit, find_cached_answer, limits_for
 
 from .models import RequestLog
 
@@ -75,30 +78,51 @@ def default_router(prompt, priority):
 
 
 def run_prompt(user, prompt, source, priority="balanced", api_key=None):
-    """Send a prompt through the router and save a RequestLog. Never raises ProviderError."""
+    """Send a prompt through the router and save a RequestLog. Never raises ProviderError.
+
+    Applies the user's limits and cache (analytics app). Over the rate limit or the monthly
+    budget it raises analytics.services.LimitExceeded before anything is saved; the views
+    answer HTTP 429.
+    """
+    limits = limits_for(user)
+    check_rate_limit(user, limits)
     router = import_string(settings.MODELMESH_ROUTER)
     log = RequestLog(user=user, api_key=api_key, source=source, priority=priority, prompt=prompt)
 
     start = time.perf_counter()
-    try:
-        result = router(prompt, priority)
-    except ProviderError as e:
-        log.status = "error"
-        log.error_message = str(e)
+    cached = find_cached_answer(user, prompt, priority, limits)
+    if cached:
+        # Reuse the earlier answer. No model is called, so cost_usd stays 0.
+        log.status = "cached"
+        log.response = cached.response
+        log.provider = cached.provider
+        log.model_used = cached.model_used
+        log.routing_reason = f"Cached answer from request #{cached.pk} (same prompt and priority)."
+        log.input_tokens = cached.input_tokens
+        log.output_tokens = cached.output_tokens
     else:
-        log.status = "cached" if result.get("cached") else "success"
-        log.response = result["response"]
-        log.provider = result["provider"]
-        log.model_used = result["model"]
-        log.routing_reason = result.get("reason", "")[:255]
-        log.input_tokens = result["input_tokens"]
-        log.output_tokens = result["output_tokens"]
-        log.cost_usd = estimate_cost(log.model_used, log.input_tokens, log.output_tokens)
+        check_budget(user, limits)  # Only new model calls cost money, so cached answers skip this.
+        try:
+            result = router(prompt, priority)
+        except ProviderError as e:
+            log.status = "error"
+            log.error_message = str(e)
+        else:
+            log.status = "cached" if result.get("cached") else "success"
+            log.response = result["response"]
+            log.provider = result["provider"]
+            log.model_used = result["model"]
+            log.routing_reason = result.get("reason", "")[:255]
+            log.input_tokens = result["input_tokens"]
+            log.output_tokens = result["output_tokens"]
+            log.cost_usd = estimate_cost(log.model_used, log.input_tokens, log.output_tokens)
     log.latency_ms = int((time.perf_counter() - start) * 1000)
     log.save()
     # Metadata only: prompts and answers stay out of the logs.
     if log.status == "error":
         logger.warning("Request %s (%s) failed after %d ms: %s", log.pk, source, log.latency_ms, log.error_message)
+    elif cached:
+        logger.info("Request %s (%s) served from the cache (request %s) in %d ms", log.pk, source, cached.pk, log.latency_ms)
     else:
         logger.info("Request %s (%s) answered by %s in %d ms", log.pk, source, log.model_used, log.latency_ms)
     return log
