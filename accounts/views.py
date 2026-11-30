@@ -11,6 +11,8 @@ from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import CreateView, DetailView, FormView, ListView, TemplateView, UpdateView
 
+from analytics.services import LimitExceeded
+
 from .forms import APIKeyForm, HistoryFilterForm, PlaygroundForm, ProfileForm, SignUpForm
 from .models import APIKey, RequestLog
 from .services import run_prompt
@@ -91,12 +93,16 @@ class PlaygroundView(LoginRequiredMixin, FormView):
         return context
 
     def form_valid(self, form):
-        log = run_prompt(
-            user=self.request.user,
-            prompt=form.cleaned_data["prompt"],
-            source="playground",
-            priority=form.cleaned_data["priority"],
-        )
+        try:
+            log = run_prompt(
+                user=self.request.user,
+                prompt=form.cleaned_data["prompt"],
+                source="playground",
+                priority=form.cleaned_data["priority"],
+            )
+        except LimitExceeded as e:
+            form.add_error(None, e.message)
+            return self.render_to_response(self.get_context_data(form=form), status=429)
         return self.render_to_response(self.get_context_data(form=form, result=log))
 
 
@@ -106,7 +112,7 @@ class RequestHistoryView(LoginRequiredMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
-        self.filter_form = HistoryFilterForm(self.request.GET or None)
+        self.filter_form = HistoryFilterForm(self.request.GET or None, user=self.request.user)
         return self.filter_form.filter(self.request.user.request_logs.all())
 
     def get_context_data(self, **kwargs):
@@ -133,6 +139,7 @@ class ChatAPIView(View):
 
     Header:  Authorization: Bearer mm_...
     Body:    {"prompt": "...", "priority": "balanced"}   (priority optional)
+    Over the user's rate limit or monthly budget: HTTP 429 with a Retry-After header.
     """
 
     def post(self, request):
@@ -155,13 +162,18 @@ class ChatAPIView(View):
         if not form.is_valid():
             return JsonResponse({"error": "Invalid request.", "details": form.errors}, status=400)
 
-        log = run_prompt(
-            user=api_key.user,
-            prompt=form.cleaned_data["prompt"],
-            source="api",
-            priority=form.cleaned_data["priority"],
-            api_key=api_key,
-        )
+        try:
+            log = run_prompt(
+                user=api_key.user,
+                prompt=form.cleaned_data["prompt"],
+                source="api",
+                priority=form.cleaned_data["priority"],
+                api_key=api_key,
+            )
+        except LimitExceeded as e:
+            response = JsonResponse({"error": e.message, "limit": e.kind, "retry_after": e.retry_after}, status=429)
+            response["Retry-After"] = str(e.retry_after)
+            return response
         if log.status == "error":
             return JsonResponse({"id": log.id, "error": log.error_message}, status=502)
         return JsonResponse({

@@ -99,11 +99,13 @@ def recent_stats(hours=24):
     """{provider slug: {"requests", "avg_latency_ms"}} for answered requests in the last N hours.
 
     Failed requests are saved without a provider, so only answered requests count here.
+    Cache hits never reach the provider, so they are left out too.
     """
     since = timezone.now() - timedelta(hours=hours)
     rows = (
         RequestLog.objects.filter(created_at__gte=since)
         .exclude(provider="")
+        .exclude(status="cached")
         .values("provider")
         .annotate(requests=Count("id"), avg_latency_ms=Avg("latency_ms"))
     )

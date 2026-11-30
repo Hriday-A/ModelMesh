@@ -288,3 +288,15 @@ class ProductionSettingsTests(TestCase):
             DJANGO_DEBUG="false", DJANGO_SECRET_KEY="x" * 60, DJANGO_ALLOWED_HOSTS="modelmesh.example.com"
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+class DeactivatedUserKeyTests(AccountsTestCase):
+    def test_keys_of_deactivated_users_stop_working(self):
+        _, raw_key = APIKey.generate(self.user, "Old key")
+        self.user.is_active = False
+        self.user.save()
+        response = self.client.post(
+            reverse("accounts:api_chat"), data=json.dumps({"prompt": "Hi"}),
+            content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {raw_key}",
+        )
+        self.assertEqual(response.status_code, 401)
