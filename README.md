@@ -12,7 +12,7 @@ developer teams on small budgets. INFO 490 Project 2, Team ModelMesh (Team 7).
 | `accounts` | Sign-up and log-in, profiles, API keys, Playground, request history with search and filters, `POST /api/chat` JSON API | Working |
 | `router` | The AI feature: a trained classifier predicts which model will answer each prompt well, then the router calls the best one for the user's priority and falls back to the next if it fails. Routing rules, weights, explanations and star feedback | Working |
 | `providers` | Provider and model registry with per-model prices, load-balancing weights and health checks | Working |
-| `analytics` | Usage dashboard, CSV export, quota and cache settings | Working. Limits and caching are saved but not enforced yet |
+| `analytics` | Usage dashboard, CSV export, per-user rate limit and monthly budget (HTTP 429 when reached), response cache with "Clear cache" | Working |
 
 ## Setup
 
@@ -110,10 +110,11 @@ measurements and checks: [docs/deployment.md](docs/deployment.md).
 
 ## Project documents
 
-- [Updated product scope](docs/product_scope.md)
+- [Updated product scope and differentiation](docs/product_scope.md)
 - [AI implementation plan](docs/ai_plan.md)
 - [Roadmap](docs/roadmap.md)
 - [Deployment](docs/deployment.md)
+- [Security and reliability](docs/security.md)
 - [Router evaluation](docs/eval/router_eval.md)
 - [Team build status](docs/status/README.md)
 
@@ -128,13 +129,17 @@ curl -X POST http://localhost:8000/api/chat \
 
 Create a key on the **API Keys** page. `priority` is one of `balanced`, `cheapest`, `fastest`, `quality`
 (optional; defaults to the user's profile setting). Returns 401 for a bad key, 400 for a bad body, 502 if
-every model failed.
+every model failed, and 429 with a `Retry-After` header (in seconds) when the user's rate limit or
+monthly budget is reached. Sending the same prompt with the same priority within the user's cache time
+returns the stored answer with `"cached": true`, at no cost. Limits and the cache are set under
+**Usage → Quotas & cache settings**.
 
 ## For developers: how the apps plug in
 
-**Request flow:** Playground page or `POST /api/chat` → `accounts.services.run_prompt()` →
-`router.services.route()` → the chosen Lumen model → saved as an `accounts.RequestLog` row, with the
-router's `RoutingDecision` saved next to it.
+**Request flow:** Playground page or `POST /api/chat` → `accounts.services.run_prompt()`, which applies
+the user's rate limit, cache and monthly budget from `analytics.services` → `router.services.route()` →
+the chosen Lumen model → saved as an `accounts.RequestLog` row, with the router's `RoutingDecision`
+saved next to it. A cached answer skips the router and is saved with status `cached` and no cost.
 
 - **Router contract:** `route(prompt, priority)` returns
   `{"response", "provider", "model", "input_tokens", "output_tokens", "reason", "cached"}`
