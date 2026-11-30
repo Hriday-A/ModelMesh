@@ -28,6 +28,7 @@ class UsageLimit(models.Model):
         ],
     )
     monthly_budget_usd = models.DecimalField(
+        "monthly budget (coins)",  # the field name predates the switch to Lumen coins
         max_digits=8,
         decimal_places=2,
         default=Decimal("10.00"),

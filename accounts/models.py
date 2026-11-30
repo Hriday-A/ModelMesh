@@ -66,11 +66,11 @@ class APIKey(models.Model):
 
     @classmethod
     def authenticate(cls, raw_key):
-        """Return the active APIKey matching raw_key, or None."""
+        """Return the active APIKey matching raw_key, or None. Deactivated users' keys don't work."""
         if not raw_key or not raw_key.startswith(cls.KEY_PREFIX):
             return None
         api_key = cls.objects.select_related("user").filter(
-            hashed_key=cls.hash_key(raw_key), revoked=False
+            hashed_key=cls.hash_key(raw_key), revoked=False, user__is_active=True
         ).first()
         if api_key:
             api_key.last_used_at = timezone.now()

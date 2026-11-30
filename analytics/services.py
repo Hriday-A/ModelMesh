@@ -35,9 +35,18 @@ def logs_in_range(user, days):
     return user.request_logs.filter(created_at__date__gte=range_start(days))
 
 
+def month_start():
+    """Midnight on the first day of this month, in the server's time zone (UTC)."""
+    return timezone.make_aware(datetime.combine(timezone.localdate().replace(day=1), time.min))
+
+
 def month_logs(user):
-    """The user's requests since the first day of this month."""
-    return user.request_logs.filter(created_at__date__gte=timezone.localdate().replace(day=1))
+    """The user's requests since the first day of this month.
+
+    A datetime range rather than a __date lookup, so the database can use the
+    (user, created_at) index: check_budget() runs this on every prompt.
+    """
+    return user.request_logs.filter(created_at__gte=month_start())
 
 
 def percent(part, whole):
@@ -159,14 +168,13 @@ def check_budget(user, limits):
     # ponytail: checked before each call, so the call that crosses the budget can end slightly over it.
     if spent < budget:
         return
-    next_month = (timezone.localdate().replace(day=1) + timedelta(days=32)).replace(day=1)
-    resets_at = timezone.make_aware(datetime.combine(next_month, time.min))
+    resets_at = (month_start() + timedelta(days=32)).replace(day=1)
     retry_after = max(1, math.ceil((resets_at - timezone.now()).total_seconds()))
     logger.warning("User %s reached their monthly budget", user.pk)
     raise LimitExceeded(
         "budget",
         f"Monthly budget reached: you spent {cost(spent, TOTALS_PROVIDER)} of {cost(budget, TOTALS_PROVIDER)}. "
-        f"Raise the budget under Usage → Quotas & cache settings, or wait until {next_month:%B} 1.",
+        f"Raise the budget under Usage → Quotas & cache settings, or wait until {resets_at:%B} 1 (UTC).",
         retry_after,
     )
 

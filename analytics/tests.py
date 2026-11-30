@@ -104,6 +104,11 @@ class LimitsTests(AnalyticsTestCase):
         self.assertContains(response, "of 10.000000 coins")  # the saved budget, not the rejected one
         self.assertEqual(UsageLimit.objects.get(user=self.user).monthly_budget_usd, Decimal("10.00"))
 
+    def test_help_text_is_linked_to_its_input(self):
+        response = self.client.get(reverse("analytics:limits"))
+        self.assertContains(response, 'aria-describedby="id_monthly_budget_usd_helptext"')
+        self.assertContains(response, 'id="id_monthly_budget_usd_helptext"')
+
     def test_month_summary_counts_cache_hits(self):
         month = self.client.get(reverse("analytics:limits")).context["month"]
         self.assertEqual((month["hits"], month["misses"]), (1, 2))
@@ -192,6 +197,7 @@ class LimitAndCacheTests(TestCase):
         self.assertEqual(response.status_code, 429)
         self.assertEqual(response.json()["limit"], "budget")
         self.assertIn("you spent 0.020000 coins of 0.010000 coins", response.json()["error"])
+        self.assertIn("1 (UTC)", response.json()["error"])
         self.assertGreater(int(response["Retry-After"]), 0)
         self.assertEqual(ROUTER_CALLS, [])
 
@@ -227,6 +233,13 @@ class LimitAndCacheTests(TestCase):
         self.add_log("Q", status="error")
         self.assertFalse(self.api("Q").json()["cached"])
         self.assertEqual(ROUTER_CALLS, ["Q"])
+
+    def test_cache_hits_are_left_out_of_provider_stats(self):
+        from providers.services import recent_stats
+
+        self.add_log("Q")
+        self.assertTrue(self.api("Q").json()["cached"])
+        self.assertEqual(recent_stats()["lumen"]["requests"], 1)  # only the real call reached Lumen
 
     def test_cache_can_be_turned_off(self):
         self.set_limits(cache_enabled=False)

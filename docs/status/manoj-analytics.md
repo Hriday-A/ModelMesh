@@ -1,6 +1,6 @@
 # analytics: Manojkumar Mohankumar
 
-- **Status:** P2-A4 work done on branch `feature/analytics-p2a4`, with a pull request to `main` for Hriday to merge. The full suite (97 tests) passes. The first version was merged through PR #1 on 2026-11-03.
+- **Status:** P2-A4 work done on branch `feature/analytics-p2a4`, with a pull request to `main` for Hriday to merge. The full suite (101 tests) passes. The first version was merged through PR #1 on 2026-11-03.
 - **Branch:** `feature/analytics-p2a4` (the P2-A3 branch was `feature/analytics`)
 - **Wireframe screens:** 13 (Usage Dashboard), 14 (Quotas & Cache Settings)
 - **Last updated:** 2026-11-30
@@ -39,7 +39,13 @@
   - `/usage/limits/clear-cache/` (`analytics:clear_cache`): POST only.
 - **Wiring:** `"analytics"` in `INSTALLED_APPS`, `("Usage", "analytics:dashboard")` in `MODELMESH_NAV`, `path("usage/", include("analytics.urls"))` in `modelmesh/urls.py`, styles at the end of `static/css/main.css`.
 - **Admin:** `UsageLimit` is registered.
-- **Tests** (`analytics/tests.py`, 23 tests). The first 9 cover:
+- **Fixes found while auditing this work** (small changes in other apps; each has a test):
+  - `providers.services.recent_stats()` leaves out cache hits, which never reach the provider.
+  - `router/llm.py` turns a connection that drops mid-answer into a provider error, so failover still happens.
+  - `APIKey.authenticate()` refuses keys of deactivated users.
+  - The "Success" and "Cached" badges meet 4.5:1 contrast.
+  - Help texts are linked to their inputs (`aria-describedby`) in `templates/form_fields.html`.
+- **Tests** (`analytics/tests.py`, 25 tests). The first 9 cover:
   - log-in is required
   - totals use only the user's own requests
   - the range filter works
@@ -50,7 +56,7 @@
   - bad values are rejected
   - the month summary counts cache hits
 
-  The 14 added for P2-A4 cover:
+  The 16 added for P2-A4 cover:
   - 429 from the API and the Playground over the rate limit, with nothing saved and no model call
   - old requests don't count toward the rate limit
   - the budget refuses new model calls, but last month's spending doesn't count and cached answers still work
@@ -58,6 +64,8 @@
   - "Clear cache" works, needs POST and needs log-in
   - the History model filter
   - the dashboard's links to History
+  - cache hits are left out of the Providers page stats
+  - help texts are linked to their inputs
 
 ## Write-ups (P2-A4)
 
