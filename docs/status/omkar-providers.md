@@ -3,7 +3,7 @@
 - **Status:** merged into `main` (PR #3)
 - **Branch:** `feature/providers`
 - **Wireframe screens:** 9 (Providers & Health), 10 (Add / Edit Provider)
-- **Last updated:** 2026-11-08
+- **Last updated:** 2026-11-30
 
 ## P2-A3 tasks (due 2026-11-09)
 
@@ -18,6 +18,12 @@
 - [x] Added the app to `INSTALLED_APPS`, a "Providers" link to `MODELMESH_NAV`, and its URLs to `modelmesh/urls.py`.
 - [x] 19 tests in `providers/tests.py`.
 - [x] Open the pull request to `main`. Merged as PR #3.
+
+## P2-A4 tasks (due 2026-12-08)
+
+- [ ] Cost comparison and 10,000-user scaling plan: `docs/cost_scaling.md` (draft started 2026-11-30, branch `docs/cost-scaling`). Still needed: coin value and rate limits from Lumen, host and Postgres prices (with Hriday), a real cache hit rate, and a load test.
+- [ ] Merge `providers.AIModel` and `router.RouterModel` into one table, with Srinath (planned for 2026-11-22).
+- [ ] Bring `docs/roadmap.md` up to date for the final submission.
 
 ## How health works
 
