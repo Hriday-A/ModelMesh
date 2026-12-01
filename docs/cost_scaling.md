@@ -20,10 +20,28 @@ The large language models run on UIUC Lumen, not on our server. The server runs 
 embedding model (`all-MiniLM-L6-v2`, about 9 ms of CPU time per prompt), so it needs memory more
 than CPU, and no GPU.
 
-**TODO: coins to dollars.** Lumen's documentation calls coins an internal currency. Admins give each
-client a coin pool with a starting balance and an hourly refill. We found no published dollar price
-per coin. Ask the Lumen help desk (help@ncsa.illinois.edu, subject "Lumen") what a coin is worth and
-what pool size a class project can get. Until then, model costs below are in coins only.
+### Lumen is a university service, not a public one
+
+Lumen is open only to University of Illinois accounts. Coins are an internal allowance, not
+something anyone can buy: each account's group sets a coin pool with a maximum and an hourly refill.
+We found no dollar price per coin.
+
+| Group | Pool | Refill | Most a month | Source |
+|---|---|---|---|---|
+| UIUC student (`uiuc-student`) | 10 coins | +0.10 coins an hour | about 72 coins (+10 at the start) | A team member's Lumen profile, 2026-11-30 |
+| Faculty, staff and others | **TODO** | **TODO** | **TODO** | Not checked. May differ from the student pool |
+
+This changes what the coin figures below mean:
+
+- **For UIUC users,** coins are the real limit. The question is whether the pool lasts, not what it
+  costs in dollars.
+- **For anyone outside UIUC,** Lumen is not available at all. A public version of ModelMesh would
+  need commercial providers billed in dollars. The coin figures then only compare the routing
+  strategies with each other. **TODO:** find dollar prices for comparable commercial models and add
+  a USD column.
+
+Lumen has also moved to `lumen.computes.illinois.edu`. The app still defaults to
+`lumen.ncsa.illinois.edu` (`LUMEN_BASE_URL`). **TODO:** check whether the old address still works.
 
 ## 2. Model cost per prompt, by routing strategy
 
@@ -96,11 +114,23 @@ about 1% of one CPU.
 | # | Bottleneck | What happens | Fix |
 |---|---|---|---|
 | 1 | **Threads waiting on model calls** | Above ~460 prompts an hour, requests queue and then time out | Raise `GUNICORN_THREADS`. Threads mostly wait on the network, and the embedding model is shared inside a worker, so extra threads cost little memory. Run 2 instances of about 40 threads each. Later: async views (Django ASGI with an async HTTP client) so one process can hold hundreds of waiting calls |
-| 2 | **Lumen capacity and coin pool** | Every model runs on one provider. Lumen serves DeepSeek at about 11 tokens per second today. Its per-key rate limits and our pool's refill rate are unknown, and a spent pool stops every request | **TODO:** ask NCSA about rate limits and pool size. Add a second provider (for example a commercial API) through the `providers` registry, so failover can move between providers as well as between models |
+| 2 | **Lumen coin pool and capacity** | The server sends every prompt with one Lumen key, so all users share that key's pool. On a student pool (+0.10 coins an hour), Balanced routing gets about **120 prompts an hour, roughly 1,000 users**: about the same limit as the server's threads. 10,000 users need about 1 coin an hour, **10 times the student refill**. A spent pool stops every request. Lumen also serves DeepSeek at only about 11 tokens per second, and its rate limits are unknown | Section 4a lists the options. **TODO:** ask NCSA about rate limits and whether a project can get a larger pool |
 | 3 | **Memory per worker** | Each gunicorn worker loads PyTorch and the embedding model: about 400 MB. More workers multiply that | Scale with threads and instances, not workers per instance. If needed, move the classifier into its own small service shared by all web instances |
 | 4 | **Database queries on every prompt** | Each prompt runs a rate-limit count, a monthly spending sum, and a cache lookup that compares the full prompt text. The spending sum grows with each user's requests that month | Add an indexed hash of the prompt for the cache lookup. Keep a running monthly total per user instead of summing every time. Turn on persistent connections (`CONN_MAX_AGE`) and use the host's connection pooler |
 | 5 | **Database size** | `RequestLog` keeps the prompt and the answer: roughly 2 KB a row, so about 1.8 GB a month at 900,000 prompts | A retention rule: keep costs and token counts, and delete prompt and answer text after 90 days. That holds the database near 5–6 GB |
 | 6 | **Long timeouts** | A request can wait up to 3 × 120 s while trying three models, holding a thread the whole time | Lower `ROUTER_TIMEOUT_SECONDS` (about 60 s) once the slow DeepSeek latency on Lumen is understood. Return an error rather than holding the thread |
+
+### 4a. Options when one coin pool is not enough
+
+| Option | Who it serves | Pros | Cons |
+|---|---|---|---|
+| **A larger project pool from NCSA** | UIUC users | No code changes | Depends on NCSA. Still UIUC only |
+| **Each user brings their own Lumen key** | UIUC users | Each user spends their own pool. Even a daily user (10 prompts a day, about 300 a month, about 0.25 coins) uses a few percent of a student's 72 coins | Users' keys must be stored encrypted and never logged (see [security.md](security.md)). Needs a key field in the profile and a code change in `router/llm.py` |
+| **A commercial provider beside Lumen** | Everyone, including users outside UIUC | No pool limit. Failover across providers through the `providers` registry | Costs dollars per prompt. Needs a second provider in `router/llm.py` and new benchmark numbers for its models |
+| **Lower per-user budgets** | UIUC users | Already built (monthly budget, 429) | Spreads a small pool thinly. Doesn't raise the total |
+
+For a campus tool, per-user keys scale the most cheaply. For a public product, a commercial provider
+is required, and Lumen becomes the free tier for UIUC accounts.
 
 The cache is per user and needs an exact match, so its hit rate will stay modest. A cache shared
 across users would save more but could show one user's answer to another. We leave it per user for
@@ -134,8 +164,10 @@ with the plan's actual price.
   cache saves about 150 more.
 - Hosting costs about the same whichever strategy we use, because the server mostly waits on
   Lumen. The slow strategies (always DeepSeek) need more threads for the same traffic.
-- **TODO:** once a coin has a dollar value, add a "total in USD" row and a per-user cost (total ÷
-  10,000).
+- **747 coins a month is about 10 times one student pool** (about 72 coins a month). At this scale,
+  a single shared key only works with a much larger pool, or with one of the options in section 4a.
+- **TODO:** coins can't be bought, so there is no dollar total for Lumen. For a public version, add a
+  USD row priced with a commercial provider, and a per-user cost (total ÷ 10,000).
 
 ## 7. Scaling plan, step by step
 
@@ -143,13 +175,16 @@ with the plan's actual price.
 |---|---|---|---|---|
 | Now | up to ~1,000 | up to ~90,000 | 1 instance, 1 worker, 4 threads, 1 GB | none: the current `gunicorn.conf.py` |
 | Step 1 | ~1,000–3,000 | ~270,000 | 1 instance, 1 worker, 16–20 threads, 2 GB | Raise `GUNICORN_THREADS`. Add the prompt-hash index and `CONN_MAX_AGE` |
-| Step 2 | ~3,000–10,000 | ~900,000 | 2 instances behind the host's load balancer, about 40 threads each, managed Postgres | Running monthly totals, a 90-day text retention rule, a lower model timeout. Agree on rate limits with Lumen |
-| Step 3 | beyond 10,000 | millions | Async views or a job queue, the classifier as its own service, a second model provider | Failover across providers through the `providers` registry. Redis if limits and the cache have to be shared across many instances |
+| Step 2 | ~3,000–10,000 | ~900,000 | 2 instances behind the host's load balancer, about 40 threads each, managed Postgres | Running monthly totals, a 90-day text retention rule, a lower model timeout. **Coins:** per-user Lumen keys or a larger project pool, since one student pool runs out near 1,000 users |
+| Step 3 | beyond 10,000, or outside UIUC | millions | Async views or a job queue, the classifier as its own service, a commercial provider beside Lumen | Lumen only serves UIUC accounts, so a public version needs a paid provider. Failover across providers through the `providers` registry. Redis if limits and the cache have to be shared across many instances |
 
 ## 8. Open items
 
-- [ ] Coin value in dollars, and our coin pool size, from Lumen.
-- [ ] Lumen rate limits per key.
+- [x] Student coin pool: 10 coins, +0.10 an hour (checked on a team member's profile, 2026-11-30).
+- [ ] Faculty and staff pool sizes, Lumen rate limits per key, and whether a project can get a larger pool (ask NCSA).
+- [ ] Dollar prices for comparable commercial models, for a public version.
+- [ ] Decide between a shared key and per-user Lumen keys (with Srinath and Hriday).
+- [ ] Check whether `lumen.ncsa.illinois.edu` still works, or switch `LUMEN_BASE_URL` to `lumen.computes.illinois.edu`.
 - [ ] Host choice and Postgres plan price (with Hriday).
 - [ ] Real cache hit rate and prompts per user from the deployed app.
 - [ ] Load test: send concurrent prompts to the deployed app with the mock provider to confirm the
@@ -159,6 +194,7 @@ with the plan's actual price.
 
 - Benchmark and evaluation numbers: [ai_plan.md](ai_plan.md), [eval/router_eval.md](eval/router_eval.md).
 - Server memory and timeouts: [deployment.md](deployment.md), `gunicorn.conf.py`.
-- Lumen coins: Lumen help pages, <https://lumen.ncsa.illinois.edu/help/>.
+- Lumen coins: Lumen help pages, <https://lumen.ncsa.illinois.edu/help/>, and the student pool shown
+  on a team member's Lumen profile page (2026-11-30).
 - Render plans: <https://render.com/pricing>, <https://render.com/docs/compute-plans>.
 - Railway rates: <https://railway.com/pricing>, <https://docs.railway.com/pricing/plans>.
