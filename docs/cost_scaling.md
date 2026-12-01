@@ -29,7 +29,15 @@ We found no dollar price per coin.
 | Group | Pool | Refill | Most a month | Source |
 |---|---|---|---|---|
 | UIUC student (`uiuc-student`) | 10 coins | +0.10 coins an hour | about 72 coins (+10 at the start) | A team member's Lumen profile, 2026-11-30 |
-| Faculty, staff and others | **TODO** | **TODO** | **TODO** | Not checked. May differ from the student pool |
+
+**Assumptions,** since NCSA hasn't confirmed pool sizes or rate limits:
+
+- **No larger pool.** This plan uses the student pool above, the worst case. A larger project pool
+  from NCSA would only make it easier.
+- **Students are the users who matter.** ModelMesh is aimed at students, so faculty and staff pools,
+  which may differ, are left out.
+- **Rate limits per key are unknown.** We treat them as a risk (section 4) and plan around them with
+  per-user keys and a second provider, so no single key carries all the traffic.
 
 This changes what the coin figures below mean:
 
@@ -114,7 +122,7 @@ about 1% of one CPU.
 | # | Bottleneck | What happens | Fix |
 |---|---|---|---|
 | 1 | **Threads waiting on model calls** | Above ~460 prompts an hour, requests queue and then time out | Raise `GUNICORN_THREADS`. Threads mostly wait on the network, and the embedding model is shared inside a worker, so extra threads cost little memory. Run 2 instances of about 40 threads each. Later: async views (Django ASGI with an async HTTP client) so one process can hold hundreds of waiting calls |
-| 2 | **Lumen coin pool and capacity** | The server sends every prompt with one Lumen key, so all users share that key's pool. On a student pool (+0.10 coins an hour), Balanced routing gets about **120 prompts an hour, roughly 1,000 users**: about the same limit as the server's threads. 10,000 users need about 1 coin an hour, **10 times the student refill**. A spent pool stops every request. Lumen also serves DeepSeek at only about 11 tokens per second, and its rate limits are unknown | Section 4a lists the options. **TODO:** ask NCSA about rate limits and whether a project can get a larger pool |
+| 2 | **Lumen coin pool and capacity** | The server sends every prompt with one Lumen key, so all users share that key's pool. On a student pool (+0.10 coins an hour), Balanced routing gets about **120 prompts an hour, roughly 1,000 users**: about the same limit as the server's threads. 10,000 users need about 1 coin an hour, **10 times the student refill**. A spent pool stops every request. Lumen also serves DeepSeek at only about 11 tokens per second, and its rate limits are unknown | Section 4a lists the options. We assume no larger pool and unknown rate limits, so the plan uses per-user keys on campus and a second provider beyond them |
 | 3 | **Memory per worker** | Each gunicorn worker loads PyTorch and the embedding model: about 400 MB. More workers multiply that | Scale with threads and instances, not workers per instance. If needed, move the classifier into its own small service shared by all web instances |
 | 4 | **Database queries on every prompt** | Each prompt runs a rate-limit count, a monthly spending sum, and a cache lookup that compares the full prompt text. The spending sum grows with each user's requests that month | Add an indexed hash of the prompt for the cache lookup. Keep a running monthly total per user instead of summing every time. Turn on persistent connections (`CONN_MAX_AGE`) and use the host's connection pooler |
 | 5 | **Database size** | `RequestLog` keeps the prompt and the answer: roughly 2 KB a row, so about 1.8 GB a month at 900,000 prompts | A retention rule: keep costs and token counts, and delete prompt and answer text after 90 days. That holds the database near 5–6 GB |
@@ -124,13 +132,15 @@ about 1% of one CPU.
 
 | Option | Who it serves | Pros | Cons |
 |---|---|---|---|
-| **A larger project pool from NCSA** | UIUC users | No code changes | Depends on NCSA. Still UIUC only |
+| **A larger project pool from NCSA** | UIUC users | No code changes | Not confirmed, so this plan doesn't count on it. Still UIUC only |
 | **Each user brings their own Lumen key** | UIUC users | Each user spends their own pool. Even a daily user (10 prompts a day, about 300 a month, about 0.25 coins) uses a few percent of a student's 72 coins | Users' keys must be stored encrypted and never logged (see [security.md](security.md)). Needs a key field in the profile and a code change in `router/llm.py` |
 | **A commercial provider beside Lumen** | Everyone, including users outside UIUC | No pool limit. Failover across providers through the `providers` registry | Costs dollars per prompt. Needs a second provider in `router/llm.py` and new benchmark numbers for its models |
 | **Lower per-user budgets** | UIUC users | Already built (monthly budget, 429) | Spreads a small pool thinly. Doesn't raise the total |
 
-For a campus tool, per-user keys scale the most cheaply. For a public product, a commercial provider
-is required, and Lumen becomes the free tier for UIUC accounts.
+**Recommendation:** on campus, each user brings their own Lumen key, so each person spends their own
+pool and no single key's rate limit carries everyone. For a public product, add a commercial
+provider, and keep Lumen as the free option for UIUC accounts. This holds whatever NCSA's pool sizes
+and rate limits turn out to be.
 
 The cache is per user and needs an exact match, so its hit rate will stay modest. A cache shared
 across users would save more but could show one user's answer to another. We leave it per user for
@@ -181,7 +191,7 @@ with the plan's actual price.
 ## 8. Open items
 
 - [x] Student coin pool: 10 coins, +0.10 an hour (checked on a team member's profile, 2026-11-30).
-- [ ] Faculty and staff pool sizes, Lumen rate limits per key, and whether a project can get a larger pool (ask NCSA).
+- [ ] Optional: ask NCSA about a larger project pool and rate limits per key. The plan assumes neither (section 1), so a reply only updates those assumptions.
 - [ ] Dollar prices for comparable commercial models, for a public version.
 - [ ] Decide between a shared key and per-user Lumen keys (with Srinath and Hriday).
 - [ ] Check whether `lumen.ncsa.illinois.edu` still works, or switch `LUMEN_BASE_URL` to `lumen.computes.illinois.edu`.
