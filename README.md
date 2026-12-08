@@ -5,6 +5,8 @@ which model answers each prompt, so simple prompts don't cost as much as hard on
 failure doesn't take an application down. It is built for students, student organizations and small
 developer teams on small budgets. INFO 490 Project 2, Team ModelMesh (Team 7).
 
+**Live site:** https://modelmesh-1cul.onrender.com
+
 ## Features
 
 | App | What it does | Status |
@@ -103,6 +105,9 @@ Full details: [docs/ai_plan.md](docs/ai_plan.md). Evaluation results: [docs/eval
 To rebuild the benchmark or retrain, follow [router/benchmark/README.md](router/benchmark/README.md).
 
 ## Deploy
+
+**Live site:** https://modelmesh-1cul.onrender.com (free plan: the first visit after a quiet
+period can take about a minute while it wakes up).
 
 The repo includes everything a Python host needs: `build.sh`, a `Procfile`, `gunicorn.conf.py` and
 production settings. On Render, `render.yaml` creates the free web service and a free Postgres database

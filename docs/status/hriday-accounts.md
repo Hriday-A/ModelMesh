@@ -47,7 +47,7 @@ Every app reads `RequestLog` and extends `base.html`.
 - [x] Tested production mode locally with gunicorn (see `docs/deployment.md`).
 - [x] Shared `{{ log|cost }}` template filter (`accounts/templatetags/costs.py`): Lumen in coins, mock as free, others in dollars. Used on the Playground, History and request detail. Manoj (Usage page) and Srinath (router pages) can load it with `{% load costs %}`.
 - [x] `docs/deployment.md` and the README's deploy section.
-- [ ] Create the host account and deploy; add the live URL to the README and `docs/deployment.md`.
+- [x] Create the host account and deploy; add the live URL to the README and `docs/deployment.md`. Live at https://modelmesh-1cul.onrender.com (Render free plan).
 - [ ] Live Lumen test on the deployed site.
-- [ ] Merge the team's P2-A4 pull requests as they arrive; run `migrate` on the host after the `AIModel`/`RouterModel` merge.
+- [x] Merge the team's P2-A4 pull requests as they arrive (PRs #5 and #6 merged). The host runs `migrate` on every deploy.
 - [ ] Final secret scan, fresh-clone test and push by 2026-12-07.

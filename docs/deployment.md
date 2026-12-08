@@ -4,7 +4,8 @@ How ModelMesh runs in production. Part 5.1 of the final submission. The cost com
 10,000-user scaling plan are in their own write-up, [cost_scaling.md](cost_scaling.md) (Omkar); the
 full security write-up is [security.md](security.md) (Manoj).
 
-**Live URL:** not deployed yet. Add it here and in the README once the host is set up.
+**Live URL:** https://modelmesh-1cul.onrender.com (Render free plan, deployed 2026-12-08 from `render.yaml`).
+It sleeps after 15 minutes without visitors, so the first page can take about a minute.
 
 ## Approach: a public host
 
@@ -136,4 +137,16 @@ On 2026-11-21, with `DJANGO_DEBUG=false`, a separate database and gunicorn start
 | Playground prompt through the router, without a Lumen key | Saved as an error with "No Lumen API key found", answered in 147 ms because the model was preloaded |
 | Worker memory after start-up | 392 MB |
 
-Not tested yet: a live Lumen answer on the deployed site, which needs the host and a Lumen key.
+## Checked on the live site (2026-12-08)
+
+| Check | Result |
+|---|---|
+| Home, login, sign-up and admin login pages | 200 |
+| CSS through WhiteNoise | 200 |
+| `http://` address | 301 redirect to `https://` |
+| Security headers | `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` |
+| Request with an unknown host | Refused (403 from Render) |
+| Missing page | Plain 404 |
+| Playground while logged out | Redirects to log-in |
+| `POST /api/chat` without a key | 401 with a JSON error (the API-key lookup reaches Postgres) |
+| CSRF cookie | `Secure`, `SameSite=Lax` |
