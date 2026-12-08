@@ -150,3 +150,6 @@ On 2026-11-21, with `DJANGO_DEBUG=false`, a separate database and gunicorn start
 | Playground while logged out | Redirects to log-in |
 | `POST /api/chat` without a key | 401 with a JSON error (the API-key lookup reaches Postgres) |
 | CSRF cookie | `Secure`, `SameSite=Lax` |
+| Sign-up with a test account | Redirects to the Playground |
+| Playground prompt "Explain recursion in two sentences." (Balanced) | **Real Lumen answer** from DeepSeek V4 Flash in 3.0 s, 169 tokens, 0.000044 coins. Router reason: simple chat, chance of a good answer Ornith 54% / DeepSeek 77% / GLM 77% |
+| History, request detail, **Explain & rate**, API Keys, Profile, Usage, Providers, Routing (logged in) | 200; the explanation page shows all three models' scores |
