@@ -6,6 +6,7 @@ Every call is a real API call; there is no mock mode. Without LUMEN_API_KEY,
 calls raise ProviderError and the request is logged as an error.
 """
 
+import http.client
 import json
 import socket
 import ssl
@@ -89,6 +90,9 @@ def complete(model_id, prompt):
         raise ProviderError("Could not reach the provider. Check your connection and the Lumen URL (campus VPN?).")
     except ValueError:
         raise ProviderError("The provider returned an unreadable response.")
+    except (OSError, http.client.HTTPException):
+        # A connection dropped while the answer was being read (reset, closed early, cut short).
+        raise ProviderError("The connection to the provider was lost before the answer arrived.")
     latency_ms = int((time.perf_counter() - start) * 1000)
 
     try:

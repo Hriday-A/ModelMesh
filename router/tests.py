@@ -283,3 +283,17 @@ class PreviewAPITests(RouterTestCase):
         self.client.force_login(self.user)
         self.assertEqual(self.post({"prompt": ""}).status_code, 400)
         self.assertEqual(self.post({"prompt": "hi", "priority": "turbo"}).status_code, 400)
+
+
+class LumenConnectionTests(TestCase):
+    @override_settings(LUMEN_API_KEY="test-key")
+    def test_dropped_connections_become_provider_errors(self):
+        import http.client
+
+        from . import llm
+
+        # Each of these makes route() try the next model instead of failing the whole request.
+        for error in (ConnectionResetError("reset"), http.client.RemoteDisconnected("closed"), http.client.IncompleteRead(b"")):
+            with self.subTest(error=type(error).__name__), mock.patch("urllib.request.urlopen", side_effect=error):
+                with self.assertRaises(ProviderError):
+                    llm.complete("model-a", "Hello")
