@@ -1,8 +1,8 @@
 # Deployment
 
 How ModelMesh runs in production. Part 5.1 of the final submission. The cost comparison and the
-10,000-user scaling plan are in their own write-up (Omkar); the full security write-up is
-[security.md](security.md) (Manoj).
+10,000-user scaling plan are in their own write-up, [cost_scaling.md](cost_scaling.md) (Omkar); the
+full security write-up is [security.md](security.md) (Manoj).
 
 **Live URL:** not deployed yet. Add it here and in the README once the host is set up.
 
