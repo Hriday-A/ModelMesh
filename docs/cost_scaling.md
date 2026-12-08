@@ -48,8 +48,8 @@ This changes what the coin figures below mean:
   strategies with each other. **TODO:** find dollar prices for comparable commercial models and add
   a USD column.
 
-Lumen has also moved to `lumen.computes.illinois.edu`. The app still defaults to
-`lumen.ncsa.illinois.edu` (`LUMEN_BASE_URL`). **TODO:** check whether the old address still works.
+Lumen has also moved to `lumen.computes.illinois.edu`. Both addresses answered the same way on
+2026-12-01, and `LUMEN_BASE_URL` now defaults to the new one.
 
 ## 2. Model cost per prompt, by routing strategy
 
@@ -194,8 +194,8 @@ with the plan's actual price.
 - [ ] Optional: ask NCSA about a larger project pool and rate limits per key. The plan assumes neither (section 1), so a reply only updates those assumptions.
 - [ ] Dollar prices for comparable commercial models, for a public version.
 - [ ] Decide between a shared key and per-user Lumen keys (with Srinath and Hriday).
-- [ ] Check whether `lumen.ncsa.illinois.edu` still works, or switch `LUMEN_BASE_URL` to `lumen.computes.illinois.edu`.
-- [ ] Host choice and Postgres plan price (with Hriday).
+- [x] `LUMEN_BASE_URL` now defaults to `lumen.computes.illinois.edu` (the old address also still works).
+- [x] Host for the class demo: Render's free web service and free Postgres ([deployment.md](deployment.md)).
 - [ ] Real cache hit rate and prompts per user from the deployed app.
 - [ ] Load test: send concurrent prompts to the deployed app with the mock provider to confirm the
       threads-per-instance numbers in section 4.

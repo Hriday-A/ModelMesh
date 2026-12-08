@@ -12,3 +12,6 @@ db.sqlite3
 
 # collectstatic output
 staticfiles/
+
+# Embedding model downloaded by build.sh on the host
+.hf_cache/

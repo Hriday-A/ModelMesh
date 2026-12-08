@@ -42,7 +42,7 @@ In order of priority. Nothing here waits on a reply from NCSA.
 
 ### 3. Lumen items to raise with Srinath and Hriday
 
-- [ ] **Address change:** Lumen is now at `lumen.computes.illinois.edu`, but `LUMEN_BASE_URL` still defaults to `lumen.ncsa.illinois.edu` (`modelmesh/settings.py`, `docs/deployment.md`). Test the old address before deployment.
+- [x] **Address change (done: the default is now `lumen.computes.illinois.edu`):** Lumen is now at `lumen.computes.illinois.edu`, but `LUMEN_BASE_URL` still defaults to `lumen.ncsa.illinois.edu` (`modelmesh/settings.py`, `docs/deployment.md`). Test the old address before deployment.
 - [ ] **Shared key or per-user keys:** one shared student key runs out of coins near 1,000 users. `docs/cost_scaling.md` recommends per-user Lumen keys on campus. Decide whether to build it before 2026-12-08 (stored encrypted, a profile field, a change in `router/llm.py`) or describe it as the plan.
 
 ### 4. Bring `docs/roadmap.md` up to date — around 2026-12-06 to 12-07

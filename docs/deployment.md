@@ -11,27 +11,31 @@ full security write-up is [security.md](security.md) (Manoj).
 The app can run on an ordinary public host. Its one outside dependency, UIUC Lumen, is reachable off
 campus: `lumen.ncsa.illinois.edu` resolves to a public NCSA address (141.142.227.70), and on
 2026-11-21 a request from a home internet connection (not the campus network or VPN) got Lumen's normal
-"Missing or malformed Authorization header" reply. A local-only deployment is therefore not needed.
+"Missing or malformed Authorization header" reply. A local-only deployment is therefore not needed. Lumen has since moved to
+`lumen.computes.illinois.edu`, which the app now uses by default; the old address still answers.
 
 ## What the server needs
 
-Measured on 2026-11-21 (MacBook Air M1, Python 3.13, `DJANGO_DEBUG=false`, gunicorn):
+Measured on 2026-11-21 and again on 2026-12-08 (MacBook Air M1, Python 3.13, `DJANGO_DEBUG=false`, gunicorn):
 
 | Measurement | Result |
 |---|---|
 | Django alone | about 48 MB of memory |
 | One gunicorn worker with the router's embedding model loaded | **about 400 MB** (392 MB after start-up) |
+| Whole server on 2026-12-08 (main process + worker, after three routing decisions, macOS memory footprint) | **about 400 MB** (19 MB + 382 MB) |
 | First routing decision when the model is not yet loaded | about 14 s |
 | Each routing decision after that | about 11 ms |
 | PyTorch on disk (macOS build) | 626 MB. Linux servers get the smaller CPU-only build |
 
 So:
 
-- **Memory:** choose a plan with **at least 1 GB**. A 512 MB plan is too small.
+- **Memory:** about 400 MB in use. The class demo runs on Render's free 512 MB plan, with about
+  100 MB to spare, one worker and memory-saving settings in `render.yaml`. A plan with 1 GB leaves room
+  for traffic and is the choice for real use.
 - **CPU:** one shared CPU is enough. The large language models run on Lumen; the server only runs
   Django and the small embedding model. No GPU is needed.
-- **Disk:** about 1.5 GB for the installed packages and the 90 MB embedding model, which is downloaded
-  from Hugging Face the first time the server starts.
+- **Disk:** about 1.5 GB for the installed packages and the 90 MB embedding model, which `build.sh`
+  downloads during the build so the server doesn't fetch it at every start.
 - **Request timeout:** the router waits up to 120 s for each model and may try three, so the host must
   allow long requests, or `ROUTER_TIMEOUT_SECONDS` should be lowered. Hosts that cut requests at 30 s
   will break slow answers.
@@ -44,7 +48,8 @@ So:
 |---|---|
 | `gunicorn.conf.py` | One worker with 4 threads (fits in about 0.5 GB), a 400 s timeout, the port from `$PORT`, and a warm-up that loads the embedding model at start-up so the first user doesn't wait 14 s |
 | `Procfile` | Start command (`gunicorn modelmesh.wsgi`) and a release step that runs `migrate` |
-| `build.sh` | Build step: install packages, `collectstatic`, `migrate` |
+| `render.yaml` | Render Blueprint: the free web service, a free Postgres database and all environment variables, created in one step |
+| `build.sh` | Build step: install packages, download the embedding model, `collectstatic`, `migrate`, and an optional admin account |
 | `.python-version` | Python 3.13 |
 | `requirements.txt` | Adds gunicorn, WhiteNoise, Postgres support, and the CPU-only PyTorch index (Linux servers get `torch 2.15.0+cpu`, checked with a pip dry run) |
 | `modelmesh/settings.py` | Production settings, listed below |
@@ -55,7 +60,8 @@ When `DJANGO_DEBUG=false`:
 
 - The app refuses to start without `DJANGO_SECRET_KEY`, so the public development key can't be used in
   production.
-- Only hosts in `DJANGO_ALLOWED_HOSTS` are served; any other `Host` header gets a 400.
+- Only hosts in `DJANGO_ALLOWED_HOSTS` are served; any other `Host` header gets a 400. On Render, the
+  service's own address (`RENDER_EXTERNAL_HOSTNAME`) is added automatically.
 - HTTP redirects to HTTPS, session and CSRF cookies are HTTPS-only, and HSTS is on (one hour by default).
 - WhiteNoise serves the static files (CSS) collected into `staticfiles/`.
 - Errors show a plain error page, never a debug page with settings or code.
@@ -69,32 +75,49 @@ time, never the prompt or the answer.
 |---|---|---|
 | `DJANGO_DEBUG` | `false` | Required |
 | `DJANGO_SECRET_KEY` | 50+ random characters | Required. Generate with `python -c "import secrets; print(secrets.token_urlsafe(50))"` |
-| `DJANGO_ALLOWED_HOSTS` | `modelmesh.example.com` | Required. Comma-separated |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://modelmesh.example.com` | Required for forms over HTTPS |
+| `DJANGO_ALLOWED_HOSTS` | `modelmesh.example.com` | Required, except on Render, which supplies the address. Comma-separated |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://modelmesh.example.com` | Required for forms over HTTPS, except on Render |
 | `DATABASE_URL` | `postgres://user:pass@host:5432/db` | Usually set by the host when you add Postgres |
 | `LUMEN_API_KEY` | (secret) | Needed for real answers. Set it in the host's settings, never in the repo |
 | `WEB_CONCURRENCY`, `GUNICORN_THREADS`, `GUNICORN_TIMEOUT` | `1`, `4`, `400` | Optional. Each extra worker needs about 400 MB more memory |
 | `DJANGO_SECURE_SSL_REDIRECT` | `true` | Optional. Only set `false` for a local test without HTTPS |
+| `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL`, `DJANGO_SUPERUSER_PASSWORD` | (your choice) | Optional. The build creates this admin account, for hosts without a shell |
 
 ## Deploying
 
-The setup works on any host that runs a Python web service from a GitHub repository (for example Render
-or Railway). Check the plan's memory limit and request timeout before choosing.
+### On Render (used for the class demo)
 
-1. Create a web service from `https://github.com/Hriday-A/ModelMesh`, branch `main`, on a plan with at
-   least 1 GB of memory.
+`render.yaml` sets up everything, on the free plan:
+
+1. Sign in at render.com with GitHub and allow it to read `Hriday-A/ModelMesh`.
+2. **New → Blueprint**, choose the repository, branch `main`. Render reads `render.yaml` and shows a
+   web service (`modelmesh`) and a database (`modelmesh-db`).
+3. Enter `LUMEN_API_KEY` when asked. The secret key and `DATABASE_URL` are filled in automatically.
+4. Optional, for an admin account: add `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL` and
+   `DJANGO_SUPERUSER_PASSWORD` on the web service, then deploy again.
+5. **Apply**. The first build takes several minutes because of PyTorch. Later pushes to `main`
+   redeploy on their own.
+
+Free-plan limits: the service sleeps after 15 minutes without visitors and takes about a minute to
+wake, so open the site shortly before a demo. The free database expires after a set period; upgrade
+it or create a new one before then.
+
+### On another host
+
+1. Create a web service from `https://github.com/Hriday-A/ModelMesh`, branch `main`.
 2. Build command: `./build.sh`. Start command: `gunicorn modelmesh.wsgi` (hosts that read the
    `Procfile` find it there).
 3. Add a Postgres database and make sure `DATABASE_URL` is set on the web service.
 4. Set the environment variables above.
-5. Deploy. The first build takes several minutes because of PyTorch.
-6. Create an admin account in the host's shell: `python manage.py createsuperuser`.
-7. Check the deployment:
-   - the home page loads over HTTPS with its styling
-   - sign up, log in, and send a Playground prompt that gets a real answer from Lumen
-   - **Explain & rate** shows the model scores, and **Routing → Try a test prompt** works
-   - **History**, **Usage** and **Providers** load
-   - the host's logs show the start-up and one line per request
+5. Deploy.
+
+### Checking the deployment
+
+- the home page loads over HTTPS with its styling
+- sign up, log in, and send a Playground prompt that gets a real answer from Lumen
+- **Explain & rate** shows the model scores, and **Routing → Try a test prompt** works
+- **History**, **Usage** and **Providers** load
+- the host's logs show the start-up and one line per request
 
 ## Tested locally in production mode
 

@@ -53,7 +53,7 @@ takes priority. Only `LUMEN_API_KEY` is needed to get real answers.
 | Variable | Default | Purpose |
 |---|---|---|
 | `LUMEN_API_KEY` | none | Key for UIUC Lumen, which serves the models the router chooses between. Create one in Lumen under Profile → API Keys |
-| `LUMEN_BASE_URL` | `https://lumen.ncsa.illinois.edu/v1` | Lumen API address |
+| `LUMEN_BASE_URL` | `https://lumen.computes.illinois.edu/v1` | Lumen API address |
 | `ROUTER_REASONING_EFFORT` | `high` | Thinking effort for the chosen model (`low`, `high` or `max`) |
 | `ROUTER_MAX_TOKENS` | `12000` | Token limit per answer, including thinking |
 | `ROUTER_TIMEOUT_SECONDS` | `120` | How long to wait for a model before trying the next one |
@@ -105,7 +105,9 @@ To rebuild the benchmark or retrain, follow [router/benchmark/README.md](router/
 ## Deploy
 
 The repo includes everything a Python host needs: `build.sh`, a `Procfile`, `gunicorn.conf.py` and
-production settings. Use a plan with at least 1 GB of memory and a hosted Postgres database. Steps,
+production settings. On Render, `render.yaml` creates the free web service and a free Postgres database
+in one step (**New → Blueprint**); you only enter `LUMEN_API_KEY`. The server uses about 400 MB of
+memory, so the free 512 MB plan works for a demo and 1 GB is better for real use. Steps,
 measurements and checks: [docs/deployment.md](docs/deployment.md).
 
 ## Project documents

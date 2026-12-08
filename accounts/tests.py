@@ -289,6 +289,22 @@ class ProductionSettingsTests(TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_render_hostname_is_allowed_automatically(self):
+        import os
+        import subprocess
+        import sys
+
+        from django.conf import settings
+
+        env = {**os.environ, "DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": "x" * 60,
+               "DJANGO_ALLOWED_HOSTS": "", "RENDER_EXTERNAL_HOSTNAME": "modelmesh.onrender.com"}
+        result = subprocess.run(
+            [sys.executable, "manage.py", "shell", "-c",
+             "from django.conf import settings; print(settings.ALLOWED_HOSTS, settings.CSRF_TRUSTED_ORIGINS)"],
+            cwd=settings.BASE_DIR, env=env, capture_output=True, text=True,
+        )
+        self.assertIn("['modelmesh.onrender.com'] ['https://modelmesh.onrender.com']", result.stdout, result.stderr)
+
 
 class DeactivatedUserKeyTests(AccountsTestCase):
     def test_keys_of_deactivated_users_stop_working(self):

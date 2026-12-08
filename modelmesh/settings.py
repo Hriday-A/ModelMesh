@@ -62,6 +62,13 @@ ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS")
 # Full origins, e.g. "https://modelmesh.onrender.com". Needed for forms behind HTTPS.
 CSRF_TRUSTED_ORIGINS = _env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 
+# Render sets this to the service's own address (e.g. "modelmesh.onrender.com"), so the
+# deployed site works without typing its hostname into the settings by hand.
+RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
+
 
 # Application definition
 
@@ -240,7 +247,7 @@ ROUTER_EMBEDDER = os.environ.get("ROUTER_EMBEDDER", "sentence-transformers/all-M
 ROUTER_CLASSIFIER_MAX_CHARS = 2000  # the classifier reads this much; the LLM always gets the full prompt
 ROUTER_MAX_TOKENS = int(os.environ.get("ROUTER_MAX_TOKENS", "12000"))  # includes thinking tokens
 # Lumen (UIUC/NCSA) serves the models the router chooses between, through an OpenAI-compatible API.
-LUMEN_BASE_URL = os.environ.get("LUMEN_BASE_URL", "https://lumen.ncsa.illinois.edu/v1")
+LUMEN_BASE_URL = os.environ.get("LUMEN_BASE_URL", "https://lumen.computes.illinois.edu/v1")
 LUMEN_API_KEY = os.environ.get("LUMEN_API_KEY", "")
 ROUTER_REASONING_EFFORT = os.environ.get("ROUTER_REASONING_EFFORT", "high")
 ROUTER_TIMEOUT_SECONDS = float(os.environ.get("ROUTER_TIMEOUT_SECONDS", "120"))
