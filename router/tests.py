@@ -297,3 +297,233 @@ class LumenConnectionTests(TestCase):
             with self.subTest(error=type(error).__name__), mock.patch("urllib.request.urlopen", side_effect=error):
                 with self.assertRaises(ProviderError):
                     llm.complete("model-a", "Hello")
+
+
+class FailoverTests(RouterTestCase):
+    """Fallback across models: route() tries decide().order until one answers."""
+
+    def order(self, prompt="hi there", priority="balanced"):
+        return [m.model_id for m in decide(prompt, priority).order]
+
+    def failing(self, failed, error=None):
+        """A complete() double that raises for the model ids in `failed` and answers for the rest."""
+        calls = []
+
+        def complete(model_id, prompt):
+            calls.append(model_id)
+            if model_id in failed:
+                raise error or ProviderError(f"{model_id} is down")
+            return fake_answer(model_id, prompt)
+
+        complete.calls = calls
+        return complete
+
+    def test_route_returns_the_answering_model_not_the_first_choice(self):
+        from .services import route
+
+        order = self.order()
+        complete = self.failing({order[0]})
+        with mock.patch("router.llm.complete", side_effect=complete):
+            result = route("hi there", "balanced")
+        self.assertEqual(complete.calls, order[:2])
+        self.assertEqual(result["model"], order[1])
+        self.assertEqual(result["provider"], self.models[order[1]].provider)
+        self.assertEqual(result["response"], f"answer from {order[1]}")
+        self.assertIn(self.models[order[1]].name, result["reason"])
+
+    def test_request_log_and_decision_record_the_model_that_answered(self):
+        order = self.order()
+        with mock.patch("router.llm.complete", side_effect=self.failing({order[0]})):
+            log = run_prompt(self.user, "hi there", source="playground")
+        decision = log.routing_decision
+        self.assertEqual(log.model_used, order[1])
+        self.assertEqual(log.response, f"answer from {order[1]}")
+        self.assertEqual(decision.chosen_model.model_id, order[1])
+        self.assertTrue(decision.fallback_used)
+        self.assertEqual(decision.attempts, [{"model_id": order[0], "error": f"{order[0]} is down"},
+                                             {"model_id": order[1], "error": None}])
+        # Cost is priced for the model that answered, not the failed first choice.
+        self.assertEqual(log.cost_usd, self.models[order[1]].cost(100, 200).quantize(Decimal("0.000001")))
+
+    def test_first_two_models_fail_and_the_third_answers(self):
+        order = self.order()
+        complete = self.failing(set(order[:2]))
+        with mock.patch("router.llm.complete", side_effect=complete):
+            log = run_prompt(self.user, "hi there", source="api")
+        self.assertEqual(complete.calls, order)
+        self.assertEqual(log.status, "success")
+        self.assertEqual(log.model_used, order[2])
+        self.assertEqual([a["error"] is None for a in log.routing_decision.attempts], [False, False, True])
+        self.assertEqual(log.routing_decision.chosen_model.model_id, order[2])
+
+    def test_no_fallback_when_the_first_model_answers(self):
+        order = self.order()
+        complete = self.failing(set())
+        with mock.patch("router.llm.complete", side_effect=complete):
+            log = run_prompt(self.user, "hi there", source="api")
+        self.assertEqual(complete.calls, [order[0]])
+        self.assertEqual(log.model_used, order[0])
+        self.assertFalse(log.routing_decision.fallback_used)
+
+    def test_route_raises_provider_error_when_every_model_fails(self):
+        from .services import route
+
+        order = self.order()
+        complete = self.failing(set(order))
+        with mock.patch("router.llm.complete", side_effect=complete):
+            with self.assertRaises(ProviderError) as ctx:
+                route("hi there", "balanced")
+        self.assertEqual(complete.calls, order)
+        self.assertIn("All models failed", str(ctx.exception))
+        self.assertIn(f"{order[-1]} is down", str(ctx.exception))  # last error is reported
+
+    def test_run_prompt_saves_an_error_log_with_every_attempt_in_order(self):
+        order = self.order()
+        with mock.patch("router.llm.complete", side_effect=self.failing(set(order))):
+            log = run_prompt(self.user, "hi there", source="api")
+        self.assertEqual(RequestLog.objects.get(pk=log.pk).status, "error")
+        self.assertEqual(log.response, "")
+        self.assertEqual(log.cost_usd, 0)
+        self.assertEqual([a["model_id"] for a in log.routing_decision.attempts], order)
+        self.assertTrue(log.routing_decision.fallback_used)
+
+    def test_chat_api_returns_the_fallback_models_answer_with_200(self):
+        order = self.order()
+        _, raw = APIKey.generate(self.user, "test")
+        with mock.patch("router.llm.complete", side_effect=self.failing({order[0]})):
+            response = self.client.post(reverse("accounts:api_chat"), json.dumps({"prompt": "hi there"}),
+                                        content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {raw}")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["model"], order[1])
+        self.assertEqual(response.json()["response"], f"answer from {order[1]}")
+
+    def test_chat_api_returns_502_when_every_model_fails(self):
+        _, raw = APIKey.generate(self.user, "test")
+        with mock.patch("router.llm.complete", side_effect=ProviderError("down")) as complete:
+            response = self.client.post(reverse("accounts:api_chat"), json.dumps({"prompt": "hi there"}),
+                                        content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {raw}")
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(complete.call_count, 3)
+        self.assertIn("All models failed", response.json()["error"])
+        log = RequestLog.objects.get(pk=response.json()["id"])
+        self.assertEqual((log.status, log.source, log.api_key.user), ("error", "api", self.user))
+
+    def test_disabled_models_are_never_tried(self):
+        order = self.order()
+        RouterModel.objects.filter(model_id=order[1]).update(enabled=False)
+        complete = self.failing({order[0]})
+        with mock.patch("router.llm.complete", side_effect=complete):
+            log = run_prompt(self.user, "hi there", source="api")
+        self.assertNotIn(order[1], self.order())
+        self.assertEqual(complete.calls, [order[0], order[2]])
+        self.assertEqual(log.model_used, order[2])
+
+    def test_all_failing_with_one_model_disabled_makes_two_attempts(self):
+        order = self.order()
+        RouterModel.objects.filter(model_id=order[0]).update(enabled=False)
+        complete = self.failing(set(order))
+        with mock.patch("router.llm.complete", side_effect=complete):
+            log = run_prompt(self.user, "hi there", source="api")
+        self.assertEqual(complete.calls, order[1:])
+        self.assertEqual(log.status, "error")
+
+    def test_rule_with_a_disabled_fallback_is_skipped_in_the_order(self):
+        RoutingRule.objects.create(category="coding", keywords="segfault", preferred_model=self.models[LARGE],
+                                   fallback_model=self.models[MEDIUM])
+        RouterModel.objects.filter(model_id=MEDIUM).update(enabled=False)
+        complete = self.failing({LARGE})
+        with mock.patch("router.llm.complete", side_effect=complete):
+            log = run_prompt(self.user, "why do I get a segfault?", source="api")
+        self.assertEqual(complete.calls, [LARGE, SMALL])
+        self.assertEqual(log.model_used, SMALL)
+
+    def test_rule_preferred_then_rule_fallback_then_the_rest(self):
+        RoutingRule.objects.create(category="coding", keywords="segfault", preferred_model=self.models[LARGE],
+                                   fallback_model=self.models[MEDIUM])
+        complete = self.failing({LARGE, MEDIUM})
+        with mock.patch("router.llm.complete", side_effect=complete):
+            log = run_prompt(self.user, "why do I get a segfault?", source="api")
+        self.assertEqual(complete.calls, [LARGE, MEDIUM, SMALL])
+        self.assertEqual(log.model_used, SMALL)
+        self.assertEqual(log.routing_decision.rule.keywords, "segfault")
+
+    def test_all_models_disabled_is_an_error_without_calling_any_model(self):
+        RouterModel.objects.update(enabled=False)
+        with mock.patch("router.llm.complete") as complete:
+            log = run_prompt(self.user, "hi there", source="api")
+        complete.assert_not_called()
+        self.assertEqual(log.status, "error")
+        self.assertIn("No models are enabled", log.error_message)
+
+
+class FailoverLumenTests(RouterTestCase):
+    """Failover through the real llm.complete(), with only the HTTP call replaced."""
+
+    class FakeHTTPResponse:
+        def __init__(self, payload):
+            self.payload = payload
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return json.dumps(self.payload).encode()
+
+    def ok(self, text="fallback answer"):
+        return self.FakeHTTPResponse({"choices": [{"message": {"content": text}, "finish_reason": "stop"}],
+                                      "usage": {"prompt_tokens": 10, "completion_tokens": 20}})
+
+    @override_settings(LUMEN_API_KEY="test-key")
+    def test_a_timeout_is_a_failure_and_the_next_model_answers(self):
+        import socket
+
+        with mock.patch("urllib.request.urlopen", side_effect=[socket.timeout("slow"), self.ok()]) as urlopen:
+            log = run_prompt(self.user, "hi there", source="api")
+        self.assertEqual(urlopen.call_count, 2)
+        self.assertEqual(log.status, "success")
+        self.assertEqual(log.response, "fallback answer")
+        attempts = log.routing_decision.attempts
+        self.assertIn("timed out", attempts[0]["error"])
+        self.assertEqual(log.model_used, attempts[1]["model_id"])
+        self.assertTrue(log.routing_decision.fallback_used)
+
+    @override_settings(LUMEN_API_KEY="test-key")
+    def test_every_model_timing_out_is_logged_as_an_error(self):
+        with mock.patch("urllib.request.urlopen", side_effect=TimeoutError("slow")) as urlopen:
+            log = run_prompt(self.user, "hi there", source="api")
+        self.assertEqual(urlopen.call_count, 3)
+        self.assertEqual(log.status, "error")
+        self.assertIn("timed out", log.error_message)
+
+    @override_settings(LUMEN_API_KEY="test-key")
+    def test_http_errors_fall_back_too(self):
+        import io
+        import urllib.error
+
+        def http_error(code):
+            return urllib.error.HTTPError("http://lumen.test", code, "err", {}, io.BytesIO(b"{}"))
+
+        with mock.patch("urllib.request.urlopen", side_effect=[http_error(429), http_error(500), self.ok()]):
+            log = run_prompt(self.user, "hi there", source="api")
+        self.assertEqual(log.status, "success")
+        self.assertEqual(len(log.routing_decision.attempts), 3)
+
+    @override_settings(LUMEN_API_KEY="")
+    def test_missing_api_key_fails_every_model_without_a_network_call(self):
+        with mock.patch("urllib.request.urlopen") as urlopen:
+            log = run_prompt(self.user, "hi there", source="api")
+        urlopen.assert_not_called()
+        self.assertEqual(log.status, "error")
+        self.assertIn("No Lumen API key found", log.error_message)
+        self.assertEqual(len(log.routing_decision.attempts), 3)
+
+    @override_settings(LUMEN_API_KEY="")
+    def test_chat_api_returns_502_without_an_api_key(self):
+        _, raw = APIKey.generate(self.user, "test")
+        response = self.client.post(reverse("accounts:api_chat"), json.dumps({"prompt": "hi there"}),
+                                    content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {raw}")
+        self.assertEqual(response.status_code, 502)
+        self.assertIn("No Lumen API key found", response.json()["error"])
