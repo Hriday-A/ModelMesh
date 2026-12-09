@@ -3,7 +3,7 @@
 - **Status:** done for the first draft; trained on real benchmark data; merged into `main` (PR #2)
 - **Branch:** `feature/router`
 - **Wireframe screens:** 11 (Routing Rules), 12 (Routing Explanation & Feedback)
-- **Last updated:** 2026-11-07
+- **Last updated:** 2026-12-08
 
 ## Done
 
@@ -29,7 +29,7 @@
 
 ## To do
 
-- [ ] Open the PR into `main` (Nov 9)
+- [x] Open the PR into `main` (Nov 9). Merged as PR #2.
 - [ ] Dec 8: tune the confidence bar with cross-validation, more and harder prompts, a fresh
   hand-written test slice (contamination check), multi-turn routing
 

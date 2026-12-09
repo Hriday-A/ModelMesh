@@ -236,4 +236,4 @@ With 40 test prompts, one prompt is 2.5 points: the router's 7-point lead over r
   on the training prompts, then re-test (Part 4.4 improvement).
 - Try features beyond the small embedder (prompt length, category, a stronger embedding model)
   and more hard prompts, so the medium and large classifiers learn more than their base rate.
-- README_AI.md, deployment and cost/scalability write-up (Parts 5–6).
+- Done: [README_AI.md](../README_AI.md), [deployment](deployment.md) and the [cost and scalability write-up](cost_scaling.md) (Parts 5–6).

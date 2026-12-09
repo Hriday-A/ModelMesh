@@ -1,9 +1,9 @@
 # analytics: Manojkumar Mohankumar
 
-- **Status:** P2-A4 work done on branch `feature/analytics-p2a4`, with a pull request to `main` for Hriday to merge. The full suite (101 tests) passes. The first version was merged through PR #1 on 2026-11-03.
+- **Status:** P2-A4 work merged into `main` (PR #5). The full suite (102 tests) passes. The first version was merged through PR #1 on 2026-11-03.
 - **Branch:** `feature/analytics-p2a4` (the P2-A3 branch was `feature/analytics`)
 - **Wireframe screens:** 13 (Usage Dashboard), 14 (Quotas & Cache Settings)
-- **Last updated:** 2026-11-30
+- **Last updated:** 2026-12-08
 
 ## Built
 
@@ -84,7 +84,7 @@
 - [x] Differentiation section
 - [x] Security write-up
 - [x] Tests, README (API errors, features, document links)
-- [ ] Pull request merged into `main` (Hriday)
+- [x] Pull request merged into `main` (Hriday, PR #5)
 
 ## Depends on / used by
 

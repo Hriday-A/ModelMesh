@@ -3,7 +3,7 @@
 - **Status:** all four apps merged into `main` and tested together. README updated for the finished first draft.
 - **Branch:** `main` (merges everyone's pull requests)
 - **Wireframe screens:** 1–8 (Home, Sign up, Log in, Playground, History, Request detail, API Keys, Profile)
-- **Last updated:** 2026-11-21
+- **Last updated:** 2026-12-08
 
 ## Built so far
 
@@ -32,7 +32,7 @@
 - [x] Link `docs/ai_plan.md` and `docs/roadmap.md` from the README.
 - [x] Check that no `.env` file or key is committed (scanned all history on 2026-11-05). `*.bin`, `*.safetensors` and `*.pt` are in `.gitignore`. Scan again before submitting.
 - [ ] 2026-11-08: clone the repo fresh and follow the README from scratch.
-- [ ] 2026-11-09: submit the repository URL on Canvas. The repo is public.
+- [x] 2026-11-09: submit the repository URL on Canvas. The repo is public.
 
 ## Used by
 
@@ -51,3 +51,4 @@ Every app reads `RequestLog` and extends `base.html`.
 - [x] Live Lumen test on the deployed site: a real answer from DeepSeek V4 Flash in 3.0 s (`docs/deployment.md`).
 - [x] Merge the team's P2-A4 pull requests as they arrive (PRs #5 and #6 merged). The host runs `migrate` on every deploy.
 - [ ] Final secret scan, fresh-clone test and push by 2026-12-07.
+- [ ] Submit the final repository URL on Canvas by 2026-12-08 23:59.

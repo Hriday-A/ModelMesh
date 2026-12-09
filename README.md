@@ -99,7 +99,8 @@ for labeled mock answers.
   given keywords. If the chosen model fails, the next one is tried.
 - **Preview API:** `POST /routing/api/preview` with `{"prompt": "...", "priority": "balanced"}` returns
   the model the router would pick, without calling it. It accepts a logged-in session or an `mm_` key.
-- Costs are in Lumen coins, though the Playground and Usage pages show them with a "$" sign.
+- Costs are in Lumen coins (the allowance UIUC gives each account), not dollars. The Playground, History, Usage and
+  Routing pages show "coins"; only the database column and CSV export keep the old name `cost_usd`.
 
 Full details: [docs/ai_plan.md](docs/ai_plan.md). Evaluation results: [docs/eval/router_eval.md](docs/eval/router_eval.md).
 To rebuild the benchmark or retrain, follow [router/benchmark/README.md](router/benchmark/README.md).
@@ -118,10 +119,12 @@ measurements and checks: [docs/deployment.md](docs/deployment.md).
 ## Project documents
 
 - [Updated product scope and differentiation](docs/product_scope.md)
+- [AI component write-up (README_AI.md)](README_AI.md)
 - [AI implementation plan](docs/ai_plan.md)
 - [Roadmap](docs/roadmap.md)
 - [Deployment](docs/deployment.md)
 - [Security and reliability](docs/security.md)
+- [Cost comparison and scaling plan](docs/cost_scaling.md)
 - [Router evaluation](docs/eval/router_eval.md)
 - [Team build status](docs/status/README.md)
 

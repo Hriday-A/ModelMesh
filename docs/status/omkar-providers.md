@@ -3,7 +3,7 @@
 - **Status:** merged into `main` (PR #3)
 - **Branch:** `feature/providers`
 - **Wireframe screens:** 9 (Providers & Health), 10 (Add / Edit Provider)
-- **Last updated:** 2026-12-01
+- **Last updated:** 2026-12-08
 
 ## P2-A3 tasks (due 2026-11-09)
 
@@ -31,7 +31,7 @@ In order of priority. Nothing here waits on a reply from NCSA.
 - [ ] Open the pull request after PR #5 merges, because PR #5 also edits `providers/services.py`.
 - Blocks Hriday, who runs `migrate` on the host after this merge (`hriday-accounts.md`).
 
-### 2. Cost comparison and 10,000-user scaling plan — `docs/cost_scaling.md`, PR #6
+### 2. Cost comparison and 10,000-user scaling plan — `docs/cost_scaling.md`, PR #6 (merged)
 
 - [x] Draft: cost per prompt for each routing strategy, workload for 10,000 users, today's capacity, bottlenecks, hosting prices, monthly totals and a staged plan.
 - [x] Lumen coin pool: plans on the student pool (10 coins, +0.10 an hour), since Lumen only serves UIUC accounts. A larger pool and per-key rate limits are written as assumptions.
@@ -47,7 +47,7 @@ In order of priority. Nothing here waits on a reply from NCSA.
 
 ### 4. Bring `docs/roadmap.md` up to date — around 2026-12-06 to 12-07
 
-- [ ] After PRs #5 and #6 merge. Rows that are out of date:
+- [x] After PRs #5 and #6 merged: roadmap brought up to date on 2026-12-08. Rows that were out of date:
   - Deployment says "Not started / To be assigned", but Hriday has set it up.
   - Limits and caching are done in PR #5.
   - The test count (80) has gone up.
@@ -56,9 +56,9 @@ In order of priority. Nothing here waits on a reply from NCSA.
 
 ### Shared with the team
 
-- [ ] Three-minute demo video (all members).
+- [x] Three-minute demo video (all members), done by 2026-12-08.
 - [ ] Failover tests across providers. Could also fix the providers page's missing error rate: failed requests are saved without a provider (see "How health works").
-- [ ] `README_AI.md` has no owner yet. Raise it with the team.
+- [x] `README_AI.md` written (repo root), 2026-12-08.
 
 ## How health works
 
