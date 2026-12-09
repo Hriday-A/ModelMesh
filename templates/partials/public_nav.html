@@ -1,0 +1,19 @@
+{% load static %}
+<header class="public-nav" data-public-nav>
+  <div class="public-nav-inner">
+    <a class="brand" href="{% url 'accounts:home' %}"><img src="{% static 'img/logo.svg' %}" alt="" width="30" height="30"><span class="brand-name">Model<span>Mesh</span></span></a>
+    <nav class="public-links" aria-label="Main">
+      <a href="{% url 'accounts:home' %}#features">Features</a>
+      <a href="{% url 'accounts:home' %}#how">How it works</a>
+      <a href="{% url 'accounts:home' %}#api">API</a>
+    </nav>
+    <div class="public-actions">
+      {% if user.is_authenticated %}
+        <a class="btn btn-sm" href="{% url 'accounts:playground' %}">Open the app</a>
+      {% else %}
+        <a class="btn btn-ghost btn-sm" href="{% url 'login' %}">Log in</a>
+        <a class="btn btn-sm" href="{% url 'accounts:signup' %}">Get started</a>
+      {% endif %}
+    </div>
+  </div>
+</header>

@@ -1,0 +1,12 @@
+{% load static %}
+<aside class="auth-aside" aria-labelledby="aside-title" data-enter>
+  <div class="dots" aria-hidden="true"></div>
+  <p class="eyebrow">What you get</p>
+  <h2 id="aside-title">One API in front of three models</h2>
+  <p>ModelMesh picks the model for each prompt, falls back when one fails, and keeps a record of every request.</p>
+  <ul class="check-list">
+    <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-routing"></use></svg>A trained router that weighs quality, cost and speed</li>
+    <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield"></use></svg>Your own rate limit, monthly budget and response cache</li>
+    <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-usage"></use></svg>Usage by day and by model, with CSV export</li>
+  </ul>
+</aside>

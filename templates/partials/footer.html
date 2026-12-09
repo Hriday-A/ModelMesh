@@ -1,0 +1,31 @@
+{% load static %}
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <div>
+      <a class="brand" href="{% url 'accounts:home' %}"><img src="{% static 'img/logo.svg' %}" alt="" width="28" height="28"><span class="brand-name">Model<span>Mesh</span></span></a>
+      <p>The right model for every prompt. A trained router on UIUC Lumen that weighs quality, cost and speed, and explains every choice.</p>
+    </div>
+    <nav aria-labelledby="footer-product">
+      <h2 id="footer-product">Product</h2>
+      <ul>
+        <li><a href="{% url 'accounts:home' %}#features">Features</a></li>
+        <li><a href="{% url 'accounts:home' %}#how">How it works</a></li>
+        <li><a href="{% url 'accounts:home' %}#api">API</a></li>
+      </ul>
+    </nav>
+    <nav aria-labelledby="footer-account">
+      <h2 id="footer-account">Account</h2>
+      <ul>
+        {% if user.is_authenticated %}
+          <li><a href="{% url 'accounts:playground' %}">Playground</a></li>
+          <li><a href="{% url 'analytics:dashboard' %}">Usage</a></li>
+        {% else %}
+          <li><a href="{% url 'accounts:signup' %}">Create an account</a></li>
+          <li><a href="{% url 'login' %}">Log in</a></li>
+        {% endif %}
+        <li><a href="https://github.com/Hriday-A/ModelMesh">Source on GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+  <p class="footer-base">ModelMesh · INFO 490 team project · Team 7</p>
+</footer>

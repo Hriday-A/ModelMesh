@@ -1,14 +1,17 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{% if object %}Edit rule{% else %}New rule{% endif %}{% endblock %}
 {% block content %}
-<section class="card narrow wide">
-  <h1>{% if object %}Edit rule{% else %}New rule{% endif %}</h1>
+<a class="back-link" href="{% url 'router:rules' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg>Back to routing</a>
+<section class="card narrow wide" aria-labelledby="rule-title" data-enter>
+  <p class="eyebrow">Routing</p>
+  <h1 id="rule-title">{% if object %}Edit rule{% else %}New rule{% endif %}</h1>
   <form method="post">
     {% csrf_token %}
     {% include "form_fields.html" with form=form %}
-    <div class="filter-actions">
-      <button type="submit" class="button">Save</button>
-      <a class="button secondary" href="{% url 'router:rules' %}">Cancel</a>
+    <div class="form-actions">
+      <button type="submit" class="btn">Save</button>
+      <a class="btn btn-secondary" href="{% url 'router:rules' %}">Cancel</a>
     </div>
   </form>
 </section>
