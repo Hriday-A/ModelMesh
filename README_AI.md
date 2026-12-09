@@ -167,7 +167,7 @@ server warms it up, see [docs/deployment.md](docs/deployment.md)); the server us
 - **Shared student key.** All users share the server's one Lumen key, so per-user budgets do not cap total spend, and a
   student coin pool lasts only about 1,000 users ([docs/cost_scaling.md](docs/cost_scaling.md)). Per-user Lumen keys are planned, not built.
 - **Two model tables.** `providers.AIModel` and `router.RouterModel` are not unified; model IDs must match by hand.
-- **Failover is between models, not providers**, since all three are on Lumen. Cross-provider failover is not tested end to end.
+- **Failover is between models, not providers**, since all three are on Lumen. Failover between models is covered by 18 automated tests (`FailoverTests` and `FailoverLumenTests` in `router/tests.py`), with the network calls mocked.
 - **Savings are estimates.** "Saved" assumes the priciest model would use the same token count, which thinking models do not.
 - **Cold start.** First request after a restart (or a Render free-plan wake-up) is slow.
 - **Staleness.** The cache can return an old answer for time-sensitive questions (user-set expiry, "Clear cache").

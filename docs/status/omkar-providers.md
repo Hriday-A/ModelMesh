@@ -57,7 +57,7 @@ In order of priority. Nothing here waits on a reply from NCSA.
 ### Shared with the team
 
 - [x] Three-minute demo video (all members), done by 2026-12-08.
-- [ ] Failover tests across providers. Could also fix the providers page's missing error rate: failed requests are saved without a provider (see "How health works").
+- [x] Failover tests: 18 tests in `router/tests.py` (2026-12-08). All three models are on Lumen, so these cover failover between models. Could also fix the providers page's missing error rate: failed requests are saved without a provider (see "How health works").
 - [x] `README_AI.md` written (repo root), 2026-12-08.
 
 ## How health works
