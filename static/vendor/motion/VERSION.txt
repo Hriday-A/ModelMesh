@@ -1,0 +1,1 @@
+Motion 14.14.0 (npm "motion", dist/motion.js), MIT. Formerly Framer Motion. https://motion.dev

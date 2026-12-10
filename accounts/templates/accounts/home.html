@@ -1,20 +1,281 @@
 {% extends "base.html" %}
-{% block title %}Home{% endblock %}
+{% load static %}
+{% block title %}The right model for every prompt{% endblock %}
+{% block body_class %}public landing{% endblock %}
+{% block chrome %}{% include "partials/public_nav.html" %}{% endblock %}
+{% block main_class %}public-main{% endblock %}
+{% block footer %}{% include "partials/footer.html" %}{% endblock %}
+
 {% block content %}
-<section class="hero">
-  <h1>One API. The right AI model for every request.</h1>
-  <p>ModelMesh looks at each prompt, picks the model that balances cost, speed and quality,
-     and switches providers automatically if one goes down.</p>
-  {% if user.is_authenticated %}
-    <a class="button" href="{% url 'accounts:playground' %}">Open the Playground</a>
-  {% else %}
-    <a class="button" href="{% url 'accounts:signup' %}">Get started</a>
-    <a class="button secondary" href="{% url 'login' %}">Log in</a>
-  {% endif %}
+<div class="scroll-progress" aria-hidden="true"></div>
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="dots" aria-hidden="true"></div>
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow" data-enter>AI gateway on UIUC Lumen</p>
+      <h1 class="hero-title" id="hero-title" data-enter>The right model for <span class="gradient-text">every prompt.</span></h1>
+      <p class="hero-sub" data-enter>Send one prompt. ModelMesh predicts how well each model will answer it, weighs that against cost and speed for your priority, and calls the best one. If that model fails, the next one answers. Every request shows the model, the cost and the reason.</p>
+      <div class="hero-actions" data-enter>
+        {% if user.is_authenticated %}
+          <a class="btn btn-lg" href="{% url 'accounts:playground' %}">Open the Playground <svg class="icon icon-nudge" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-right"></use></svg></a>
+          <a class="btn btn-lg btn-secondary" href="{% url 'analytics:dashboard' %}">See your usage</a>
+        {% else %}
+          <a class="btn btn-lg" href="{% url 'accounts:signup' %}">Create an account <svg class="icon icon-nudge" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-right"></use></svg></a>
+          <a class="btn btn-lg btn-secondary" href="{% url 'login' %}">Log in</a>
+        {% endif %}
+      </div>
+      <p class="hero-models" data-enter>Routes between <strong>Ornith 1.0 35B</strong>, <strong>DeepSeek V4 Flash</strong> and <strong>GLM 5.3</strong>.</p>
+    </div>
+
+    <figure class="hero-visual" data-enter>
+      <div class="demo-frame">
+        <div class="demo-inner">
+          <div class="demo-head">
+            <span class="title">request #14 · priority: balanced</span>
+            <button type="button" class="btn btn-ghost btn-sm" data-demo-replay hidden>
+              <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-replay"></use></svg>Replay
+            </button>
+          </div>
+          <div class="demo-body">
+            <svg class="demo-svg" viewBox="0 0 640 336" role="img" aria-labelledby="demo-title demo-desc" data-demo>
+              <title id="demo-title">How ModelMesh routed one prompt</title>
+              <desc id="demo-desc">A math prompt with the Balanced priority goes to the ModelMesh router. It predicts each model's chance of a good answer: Ornith 1.0 35B 62 percent, DeepSeek V4 Flash 78 percent, GLM 5.3 80 percent. DeepSeek V4 Flash has the best balance of quality, cost and speed, a score of 0.534, and answers "5:15 pm." for 0.000036 coins, 90 percent less than GLM 5.3.</desc>
+              <defs>
+                <linearGradient id="wire-grad" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#5b9bff"/><stop offset="1" stop-color="#67d0ff"/></linearGradient>
+                <linearGradient id="bar-grad" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#2b62f0"/><stop offset="1" stop-color="#7fb2ff"/></linearGradient>
+              </defs>
+
+              <path class="wire" d="M182 162H246"/>
+              <path class="wire" d="M394 162C426 162 426 52 458 52"/>
+              <path class="wire" d="M394 162H458"/>
+              <path class="wire" d="M394 162C426 162 426 272 458 272"/>
+              <path class="wire-hot wire-in-hot" d="M182 162H246"/>
+              <path class="wire-hot wire-out-hot" d="M394 162H458"/>
+
+              <rect class="box" x="4" y="100" width="178" height="124" rx="12"/>
+              <text class="t-label" x="20" y="124">PROMPT</text>
+              <text class="t-body" x="20" y="146" data-typed>A train leaves at 2:15 pm,</text>
+              <text class="t-body" x="20" y="163" data-typed>travels 180 miles at 60 mph.</text>
+              <text class="t-body" x="20" y="180" data-typed>When does it arrive?</text>
+              <rect x="20" y="194" width="78" height="20" rx="5" fill="#17223d" stroke="rgba(127,178,255,.45)"/>
+              <text class="t-mono t-blue" x="59" y="208" text-anchor="middle">balanced</text>
+
+              <rect class="box-router" x="246" y="94" width="148" height="136" rx="14"/>
+              <rect class="glow-ring router-ring" x="243" y="91" width="154" height="142" rx="16" opacity="0"/>
+              <image href="{% static 'img/logo.svg' %}" x="262" y="110" width="26" height="26"/>
+              <text class="t-strong" x="296" y="122">ModelMesh</text>
+              <text class="t-mono t-blue" x="296" y="136">router</text>
+              <text class="t-mono" x="262" y="166">embed prompt</text>
+              <text class="t-mono" x="262" y="184">predict quality</text>
+              <text class="t-mono" x="262" y="202">score for priority</text>
+              <text class="t-mono t-green" x="262" y="220">≈ 9 ms</text>
+
+              <g>
+                <rect class="box" x="458" y="10" width="178" height="84" rx="12"/>
+                <text class="t-strong" x="474" y="34">Ornith 1.0 35B</text>
+                <rect class="track" x="474" y="46" width="112" height="6" rx="3"/>
+                <rect class="fill" x="474" y="46" width="112" height="6" rx="3" style="transform: scaleX(.62)" data-demo-bar="62"/>
+                <text class="t-mono" x="596" y="52" data-demo-pct="62">62%</text>
+                <text class="t-mono" x="474" y="78">score 0.413</text>
+              </g>
+              <g>
+                <rect class="box" x="458" y="120" width="178" height="84" rx="12"/>
+                <rect class="glow-ring chosen-ring" x="455" y="117" width="184" height="90" rx="14"/>
+                <text class="t-strong" x="474" y="144">DeepSeek V4 Flash</text>
+                <rect class="track" x="474" y="156" width="112" height="6" rx="3"/>
+                <rect class="fill" x="474" y="156" width="112" height="6" rx="3" style="transform: scaleX(.78)" data-demo-bar="78"/>
+                <text class="t-mono" x="596" y="162" data-demo-pct="78">78%</text>
+                <text class="t-mono t-blue" x="474" y="188" data-demo-chosen>score 0.534 · picked</text>
+              </g>
+              <g>
+                <rect class="box" x="458" y="230" width="178" height="84" rx="12"/>
+                <text class="t-strong" x="474" y="254">GLM 5.3</text>
+                <rect class="track" x="474" y="266" width="112" height="6" rx="3"/>
+                <rect class="fill" x="474" y="266" width="112" height="6" rx="3" style="transform: scaleX(.80)" data-demo-bar="80"/>
+                <text class="t-mono" x="596" y="272" data-demo-pct="80">80%</text>
+                <text class="t-mono" x="474" y="298">score 0.466</text>
+              </g>
+
+              <circle class="packet" cx="246" cy="162" r="3.5" opacity="0" data-packet-in/>
+              <circle class="packet" cx="458" cy="162" r="3.5" opacity="0" data-packet-out/>
+
+              <g data-demo-answer>
+                <rect x="4" y="250" width="390" height="64" rx="12" fill="#0e1a13" stroke="rgba(91,228,155,.38)"/>
+                <text class="t-label" x="20" y="273">ANSWER · DEEPSEEK V4 FLASH · 1.2 S</text>
+                <text class="t-strong" x="20" y="296">“5:15 pm.”</text>
+                <text class="t-mono t-green" x="102" y="295">0.000036 coins · 90% less than GLM 5.3</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <figcaption class="demo-caption">
+        <span>A real request from our test run on UIUC Lumen.</span>
+        <span class="mono">bars: chance of a good answer</span>
+      </figcaption>
+    </figure>
+  </div>
 </section>
-<section class="grid three">
-  <div class="card"><h3>Smart routing</h3><p>Simple prompts go to fast, cheap models; hard ones go to stronger models.</p></div>
-  <div class="card"><h3>Failover</h3><p>If a provider fails, requests move to another one without breaking your app.</p></div>
-  <div class="card"><h3>Usage tracking</h3><p>Every request records the model used, its cost and its latency.</p></div>
+
+<section class="results" aria-labelledby="results-title">
+  <h2 class="visually-hidden" id="results-title">Results</h2>
+  <div class="results-grid" data-stagger>
+    <div class="result">
+      <span class="value"><span class="visually-hidden">78%</span><span aria-hidden="true"><span data-count="78">78</span><span class="unit">%</span></span></span>
+      <span class="label">near-perfect answers with the Balanced priority</span>
+    </div>
+    <div class="result">
+      <span class="value"><span class="visually-hidden">46%</span><span aria-hidden="true"><span data-count="46">46</span><span class="unit">%</span></span></span>
+      <span class="label">of the cost of always using GLM 5.3</span>
+    </div>
+    <div class="result">
+      <span class="value"><span class="visually-hidden">9 ms</span><span aria-hidden="true"><span data-count="9">9</span><span class="unit"> ms</span></span></span>
+      <span class="label">routing overhead per request</span>
+    </div>
+    <div class="result">
+      <span class="value"><span class="visually-hidden">90%</span><span aria-hidden="true"><span data-count="90">90</span><span class="unit">%</span></span></span>
+      <span class="label">accuracy of the task-category classifier</span>
+    </div>
+  </div>
+  <p class="results-note">Measured on 40 held-out benchmark prompts, each answer judged 1–10 by an LLM. Details in <code>docs/eval/router_eval.md</code>.</p>
+</section>
+
+<section class="section" id="features" aria-labelledby="features-title">
+  <div class="section-head" data-reveal>
+    <p class="eyebrow">Features</p>
+    <h2 class="section-title" id="features-title">What sits between your app and the model</h2>
+    <p class="section-sub">Five parts in one Django app, with no separate proxy or Redis to run.</p>
+  </div>
+
+  <div class="features" data-stagger>
+    <article class="feature wide">
+      <p class="kicker"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-routing"></use></svg>Router</p>
+      <h3>Predicts which model will answer well</h3>
+      <p>A small embedding model and one classifier per model estimate each model's chance of a near-perfect answer. ModelMesh then weighs cost and speed for your priority: balanced, cheapest, fastest or best quality.</p>
+      <div class="feature-visual mini-score" data-bar-group>
+        <div class="row"><span>Ornith 1.0 35B</span><div class="bar"><div class="bar-fill" style="--v: 62" data-bar></div></div><span>62%</span></div>
+        <div class="row chosen"><span>DeepSeek V4 Flash</span><div class="bar"><div class="bar-fill alt" style="--v: 78" data-bar></div></div><span>78%</span></div>
+        <div class="row"><span>GLM 5.3</span><div class="bar"><div class="bar-fill" style="--v: 80" data-bar></div></div><span>80%</span></div>
+      </div>
+    </article>
+    <article class="feature">
+      <p class="kicker"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-layers"></use></svg>Failover</p>
+      <h3>Falls back when a model fails</h3>
+      <p>On an error or a timeout, the next model in the ranked list answers. Every attempt is saved.</p>
+      <ul class="feature-visual attempts">
+        <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-close"></use></svg>glm-5.3 · timed out</li>
+        <li class="ok"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg>deepseek-v4-flash · 200</li>
+      </ul>
+    </article>
+    <article class="feature">
+      <p class="kicker"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-usage"></use></svg>Usage</p>
+      <h3>Shows what you spend</h3>
+      <p>Requests, cost in Lumen coins, latency and cache hit rate, by day and by model. Export to CSV.</p>
+      <div class="feature-visual mini-chart" data-bar-group aria-hidden="true">
+        <i style="--h: 38%" data-bar="y"></i><i style="--h: 55%" data-bar="y"></i><i style="--h: 46%" data-bar="y"></i><i style="--h: 72%" data-bar="y"></i><i style="--h: 64%" data-bar="y"></i><i style="--h: 88%" data-bar="y"></i><i style="--h: 100%" data-bar="y"></i>
+      </div>
+    </article>
+    <article class="feature">
+      <p class="kicker"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-shield"></use></svg>Limits &amp; cache</p>
+      <h3>Stops runaway spending</h3>
+      <p>A per-user rate limit and monthly budget answer HTTP 429. A repeated prompt comes back from the cache for free.</p>
+      <div class="feature-visual log">
+        <div><span>POST /api/chat</span><span class="ok">200</span></div>
+        <div><span>same prompt</span><span class="hit">cached · 0 coins</span></div>
+        <div><span>over the limit</span><span class="stop">429 · retry 58 s</span></div>
+      </div>
+    </article>
+    <article class="feature">
+      <p class="kicker"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-star"></use></svg>Explain &amp; rate</p>
+      <h3>Shows its reasoning</h3>
+      <p>Each answer links to the scores behind it and the coins saved. Your 1–5 rating shifts later picks for that kind of prompt.</p>
+      <div class="feature-visual log">
+        <div><span>rated 5 / 5</span><span class="ok">math: 78% → 82%</span></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="section" id="how" aria-labelledby="how-title">
+  <div class="split">
+    <div data-reveal>
+      <p class="eyebrow">How it works</p>
+      <h2 class="section-title" id="how-title">What happens to one request</h2>
+      <ol class="steps">
+        <li><div><h3>Check the limits</h3><p>Your rate limit, the cache and your monthly budget are checked before any model is called.</p></div></li>
+        <li><div><h3>Route</h3><p><code>all-MiniLM-L6-v2</code> turns the prompt into 384 numbers. One classifier per model predicts a good answer, and the score adds cost and speed for your priority.</p></div></li>
+        <li><div><h3>Answer</h3><p>The top model answers on UIUC Lumen. If it errors or times out, the next one in the ranked list does.</p></div></li>
+        <li><div><h3>Record</h3><p>The model, cost, latency and reason are saved. Your rating nudges future picks.</p></div></li>
+      </ol>
+    </div>
+    <div class="trace" data-reveal>
+      <div class="trace-bar"><span>trace · request #14</span><span>POST /api/chat</span></div>
+      <ol class="trace-lines" data-stagger>
+        <li><span class="t">0 ms</span><span class="k">request</span><span class="v">priority=balanced</span></li>
+        <li><span class="t">+1 ms</span><span class="k">rate limit</span><span class="v ok">ok · 2 of 60 this minute</span></li>
+        <li><span class="t">+2 ms</span><span class="k">cache</span><span class="v">miss</span></li>
+        <li><span class="t">+3 ms</span><span class="k">budget</span><span class="v ok">ok · under 10 coins</span></li>
+        <li><span class="t">+12 ms</span><span class="k">router</span><span class="v">math · Ornith 62% · DeepSeek 78% · GLM 80%</span></li>
+        <li class="pick"><span class="t">+12 ms</span><span class="k">pick</span><span class="v">deepseek-v4-flash · score 0.534</span></li>
+        <li><span class="t">+1.2 s</span><span class="k">lumen</span><span class="v ok">200 · “5:15 pm.”</span></li>
+        <li><span class="t">+1.2 s</span><span class="k">saved</span><span class="v">0.000036 coins · 90% less than GLM 5.3</span></li>
+      </ol>
+      <p class="trace-note">Example trace. The router and answer figures come from a real test request; the check timings are typical.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="api" aria-labelledby="api-title">
+  <div class="api-grid">
+    <div data-reveal>
+      <p class="eyebrow">API</p>
+      <h2 class="section-title" id="api-title">One endpoint, plain JSON</h2>
+      <p class="section-sub">Send a prompt with a Bearer key. The response names the model, the cost and the reason.</p>
+      <ul class="check-list">
+        <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg>Keys are stored as hashes, shown once and revocable</li>
+        <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg>Over a limit you get 429 with a <code>Retry-After</code> header</li>
+        <li><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-check"></use></svg>A repeated prompt returns <code>"cached": true</code> at no cost</li>
+      </ul>
+    </div>
+    <div class="code-window" data-reveal>
+      <div class="code-window-bar">
+        <span class="code-window-title">terminal</span>
+        <button type="button" class="copy-btn" data-copy="api-example">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-copy"></use></svg><span data-copy-label>Copy</span><span class="visually-hidden"> the example request</span>
+        </button>
+      </div>
+<pre><code id="api-example"><span class="tok-f">curl</span> -X POST {{ request.scheme }}://{{ request.get_host }}{% url 'accounts:api_chat' %} \
+  -H <span class="tok-s">"Authorization: Bearer mm_your_key"</span> \
+  -H <span class="tok-s">"Content-Type: application/json"</span> \
+  -d <span class="tok-s">'{"prompt": "Explain recursion in one sentence", "priority": "balanced"}'</span></code></pre>
+<pre><code><span class="tok-c"># part of an example response</span>
+{
+  <span class="tok-k">"model"</span>: <span class="tok-s">"deepseek-v4-flash"</span>,
+  <span class="tok-k">"provider"</span>: <span class="tok-s">"lumen"</span>,
+  <span class="tok-k">"cached"</span>: <span class="tok-f">false</span>,
+  <span class="tok-k">"cost_usd"</span>: <span class="tok-s">"0.000036"</span>,
+  <span class="tok-k">"latency_ms"</span>: <span class="tok-f">1240</span>
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="cta" aria-labelledby="cta-title">
+  <div class="cta-band" data-reveal>
+    <div>
+      <h2 id="cta-title">Send your first prompt</h2>
+      <p>Open the Playground, pick a priority, and see which model answers and why.</p>
+    </div>
+    <div class="hero-actions">
+      {% if user.is_authenticated %}
+        <a class="btn btn-lg" href="{% url 'accounts:playground' %}">Open the Playground</a>
+      {% else %}
+        <a class="btn btn-lg" href="{% url 'accounts:signup' %}">Create an account</a>
+        <a class="btn btn-lg btn-secondary" href="{% url 'login' %}">Log in</a>
+      {% endif %}
+    </div>
+  </div>
 </section>
 {% endblock %}

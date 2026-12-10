@@ -1,13 +1,18 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Sign up{% endblock %}
 {% block content %}
-<section class="card narrow">
-  <h1>Create your account</h1>
-  <form method="post">
-    {% csrf_token %}
-    {% include "form_fields.html" with form=form %}
-    <button type="submit" class="button full">Sign up</button>
-  </form>
-  <p class="muted">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
-</section>
+<div class="auth">
+  <section class="card auth-card" aria-labelledby="auth-title" data-enter>
+    <h1 id="auth-title">Create your account</h1>
+    <p class="lead">Then send your first prompt in the Playground or create an API key.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% include "form_fields.html" with form=form %}
+      <button type="submit" class="btn btn-lg btn-block">Sign up</button>
+    </form>
+    <p class="auth-switch">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+  </section>
+  {% include "partials/auth_aside.html" %}
+</div>
 {% endblock %}

@@ -1,37 +1,50 @@
 {% extends "base.html" %}
-{% load costs %}
+{% load static costs %}
 {% block title %}Request #{{ log.pk }}{% endblock %}
 {% block content %}
-<p><a href="{% url 'accounts:history' %}">← Back to history</a></p>
-<h1>Request #{{ log.pk }} <span class="badge {{ log.status }}">{{ log.get_status_display }}</span></h1>
+<a class="back-link" href="{% url 'accounts:history' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg>Back to history</a>
 
-<section class="card">
+<header class="page-head" data-enter>
+  <div>
+    <div class="title-row"><h1>Request #{{ log.pk }}</h1><span class="badge {{ log.status }}">{{ log.get_status_display }}</span></div>
+    <p class="page-sub">{{ log.created_at|date:"M j, Y H:i:s" }} · {{ log.get_source_display }}{% if log.api_key %} ({{ log.api_key.name }}){% endif %}</p>
+  </div>
+  {% if log.routing_decision %}
+    <div class="actions"><a class="btn btn-secondary" href="{% url 'router:explain' log.pk %}">{% if log.status == 'error' %}See how the router tried each model{% else %}Explain &amp; rate this answer{% endif %}</a></div>
+  {% endif %}
+</header>
+
+<section class="card" aria-label="Request details" data-enter>
   <dl class="meta">
-    <div><dt>When</dt><dd>{{ log.created_at|date:"M j, Y H:i:s" }}</dd></div>
-    <div><dt>Source</dt><dd>{{ log.get_source_display }}{% if log.api_key %} ({{ log.api_key.name }}){% endif %}</dd></div>
     <div><dt>Priority</dt><dd>{{ log.get_priority_display }}</dd></div>
     <div><dt>Provider</dt><dd>{{ log.provider|default:"—" }}</dd></div>
-    <div><dt>Model</dt><dd>{{ log.model_used|default:"—" }}</dd></div>
+    <div><dt>Model</dt><dd class="mono">{{ log.model_used|default:"—" }}</dd></div>
     <div><dt>Latency</dt><dd>{{ log.latency_ms }} ms</dd></div>
     <div><dt>Tokens in / out</dt><dd>{{ log.input_tokens }} / {{ log.output_tokens }}</dd></div>
     <div><dt>Cost</dt><dd>{{ log|cost }}</dd></div>
   </dl>
-  {% if log.routing_reason %}<p><strong>Why this model?</strong> {{ log.routing_reason }}</p>{% endif %}
-  {% if log.routing_decision %}<p><a href="{% url 'router:explain' log.pk %}">{% if log.status == 'error' %}See how the router tried each model{% else %}Explain &amp; rate this answer{% endif %} →</a></p>{% endif %}
+  {% if log.routing_reason %}<p class="why"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg><span><strong>Why this model?</strong> {{ log.routing_reason }}</span></p>{% endif %}
 </section>
 
-<section class="card">
-  <h2>Prompt</h2>
-  <div class="response-text">{{ log.prompt|linebreaks }}</div>
-</section>
-
-<section class="card">
-  {% if log.status == "error" %}
-    <h2>Error</h2>
-    <p>{{ log.error_message }}</p>
-  {% else %}
-    <h2>Response</h2>
-    <div class="response-text">{{ log.response|linebreaks }}</div>
-  {% endif %}
+<section class="convo" aria-label="Conversation" style="margin-top: 1.25rem" data-stagger>
+  <div class="turn user">
+    <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+    <div>
+      <h2 class="who">Prompt</h2>
+      <div class="turn-body response-text">{{ log.prompt|linebreaks }}</div>
+    </div>
+  </div>
+  <div class="turn{% if log.status == 'error' %} error{% endif %}">
+    <span class="model-avatar{% if log.status == 'error' %} error{% endif %}" aria-hidden="true"><svg class="icon"><use href="{% static 'img/icons.svg' %}#{% if log.status == 'error' %}i-alert{% else %}i-cpu{% endif %}"></use></svg></span>
+    <div>
+      {% if log.status == "error" %}
+        <h2 class="who">Error</h2>
+        <div class="turn-body"><p>{{ log.error_message }}</p></div>
+      {% else %}
+        <h2 class="who">Response{% if log.model_used %} · {{ log.model_used }}{% endif %}</h2>
+        <div class="turn-body response-text">{{ log.response|linebreaks }}</div>
+      {% endif %}
+    </div>
+  </div>
 </section>
 {% endblock %}

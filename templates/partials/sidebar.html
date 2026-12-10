@@ -1,0 +1,67 @@
+{% load static %}
+<header class="mobile-bar">
+  <a class="brand" href="{% url 'accounts:home' %}"><img src="{% static 'img/logo.svg' %}" alt="" width="28" height="28"><span class="brand-name">Model<span>Mesh</span></span></a>
+  <button type="button" class="btn-icon" aria-controls="sidebar" aria-expanded="false" data-nav-open>
+    <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-menu"></use></svg>
+    <span class="visually-hidden">Open navigation</span>
+  </button>
+</header>
+
+<aside class="sidebar" id="sidebar" aria-label="Sidebar">
+  <div class="sidebar-top">
+    <a class="brand" href="{% url 'accounts:home' %}"><img src="{% static 'img/logo.svg' %}" alt="" width="30" height="30"><span class="brand-name">Model<span>Mesh</span></span></a>
+    <button type="button" class="btn-icon sidebar-close" data-nav-close>
+      <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-close"></use></svg>
+      <span class="visually-hidden">Close navigation</span>
+    </button>
+  </div>
+
+  <a class="btn btn-block" href="{% url 'accounts:playground' %}">
+    <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg>New prompt
+  </a>
+
+  <nav aria-label="Main">
+    <ul class="nav-list">
+      {% for link in nav_links %}
+        <li>
+          <a class="nav-link{% if link.active %} active{% endif %}" href="{{ link.url }}"{% if link.active %} aria-current="page"{% endif %}>
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-{{ link.icon }}"></use></svg>
+            <span>{{ link.label }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </nav>
+
+  {% if recent_requests %}
+    <section class="sidebar-recent" aria-labelledby="recent-heading">
+      <h2 id="recent-heading" class="sidebar-label">Recent</h2>
+      <ul>
+        {% for item in recent_requests %}
+          <li>
+            <a class="recent-link" href="{% url 'accounts:request_detail' item.pk %}">
+              <span class="dot {{ item.status }}" aria-hidden="true"></span>
+              <span class="recent-text">{{ item.prompt|truncatechars:44 }}</span>
+              <span class="visually-hidden">({{ item.get_status_display }})</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  <div class="sidebar-foot">
+    <a class="user-chip" href="{% url 'accounts:profile' %}">
+      <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+      <span><strong>{{ user.username }}</strong><small>{% if user.is_staff %}Staff{% else %}Member{% endif %} · Profile</small></span>
+    </a>
+    <form method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn-icon" title="Log out">
+        <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-logout"></use></svg>
+        <span class="visually-hidden">Log out</span>
+      </button>
+    </form>
+  </div>
+</aside>
+<div class="sidebar-backdrop" data-nav-close hidden></div>

@@ -1,46 +1,61 @@
 {% extends "base.html" %}
-{% load costs %}
+{% load static costs %}
 {% block title %}History{% endblock %}
 {% block content %}
-<h1>Request history</h1>
+<header class="page-head" data-enter>
+  <div>
+    <p class="eyebrow">History</p>
+    <h1>Request history</h1>
+    <p class="page-sub">Every prompt you sent, with the model that answered, how long it took and what it cost.</p>
+  </div>
+</header>
 
-<form method="get" class="card filters">
-  {% include "form_fields.html" with form=filter_form %}
-  <div class="filter-actions">
-    <button type="submit" class="button">Filter</button>
-    <a href="{% url 'accounts:history' %}" class="button secondary">Clear</a>
+<form method="get" class="card" aria-label="Filter requests" data-enter>
+  <div class="filters">
+    {% include "form_fields.html" with form=filter_form %}
+    <div class="filter-actions">
+      <button type="submit" class="btn"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-filter"></use></svg>Filter</button>
+      <a href="{% url 'accounts:history' %}" class="btn btn-secondary">Clear</a>
+    </div>
   </div>
 </form>
 
-<section class="card">
+<section class="card" aria-labelledby="results-heading" data-enter>
+  <div class="card-head">
+    <h2 id="results-heading">Requests</h2>
+    {% if is_paginated %}<span class="small-print">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>{% endif %}
+  </div>
   {% if logs %}
     <div class="table-wrap">
-    <table>
-      <thead><tr><th>When</th><th>Prompt</th><th>Model</th><th>Source</th><th>Status</th><th>Latency</th><th>Cost</th></tr></thead>
-      <tbody>
-      {% for log in logs %}
-        <tr>
-          <td>{{ log.created_at|date:"M j, H:i" }}</td>
-          <td><a href="{% url 'accounts:request_detail' log.pk %}">{{ log.prompt|truncatechars:70 }}</a></td>
-          <td>{{ log.model_used|default:"—" }}</td>
-          <td>{{ log.get_source_display }}</td>
-          <td><span class="badge {{ log.status }}">{{ log.get_status_display }}</span></td>
-          <td>{{ log.latency_ms }} ms</td>
-          <td>{{ log|cost }}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
+      <table>
+        <thead><tr><th scope="col">When</th><th scope="col">Prompt</th><th scope="col">Model</th><th scope="col">Source</th><th scope="col">Status</th><th scope="col" class="num">Latency</th><th scope="col" class="num">Cost</th></tr></thead>
+        <tbody>
+          {% for log in logs %}
+            <tr>
+              <td class="mono nowrap">{{ log.created_at|date:"M j, H:i" }}</td>
+              <td><a href="{% url 'accounts:request_detail' log.pk %}">{{ log.prompt|truncatechars:70 }}</a></td>
+              <td class="mono">{{ log.model_used|default:"—" }}</td>
+              <td>{{ log.get_source_display }}</td>
+              <td><span class="badge {{ log.status }}">{{ log.get_status_display }}</span></td>
+              <td class="num mono">{{ log.latency_ms }} ms</td>
+              <td class="num mono">{{ log|cost }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
     {% if is_paginated %}
-      <nav class="pagination">
-        {% if page_obj.has_previous %}<a href="?{{ filter_query }}&page={{ page_obj.previous_page_number }}">← Previous</a>{% endif %}
+      <nav class="pagination" aria-label="Pages">
+        {% if page_obj.has_previous %}<a href="?{{ filter_query }}&page={{ page_obj.previous_page_number }}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-left"></use></svg>Previous</a>{% endif %}
         <span>Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
-        {% if page_obj.has_next %}<a href="?{{ filter_query }}&page={{ page_obj.next_page_number }}">Next →</a>{% endif %}
+        {% if page_obj.has_next %}<a href="?{{ filter_query }}&page={{ page_obj.next_page_number }}">Next<svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-arrow-right"></use></svg></a>{% endif %}
       </nav>
     {% endif %}
   {% else %}
-    <p class="muted">No requests match. Try the <a href="{% url 'accounts:playground' %}">Playground</a>.</p>
+    <div class="empty">
+      <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-search"></use></svg>
+      <p>No requests match. Try the <a href="{% url 'accounts:playground' %}">Playground</a>.</p>
+    </div>
   {% endif %}
 </section>
 {% endblock %}

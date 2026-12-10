@@ -1,16 +1,21 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Routing rules{% endblock %}
 {% block content %}
-<div class="page-head">
-  <h1>Routing rules</h1>
-  <div class="head-actions">
-    <a href="{% url 'router:requests' %}">My routed requests</a>
-    {% if can_edit %}<a class="button" href="{% url 'router:rule_create' %}">+ New rule</a>{% endif %}
+<header class="page-head" data-enter>
+  <div>
+    <p class="eyebrow">Routing</p>
+    <h1>Routing rules</h1>
+    <p class="page-sub">The trained classifier picks a model for every prompt. A rule overrides it: if a prompt contains one of the keywords, the preferred model is tried first and the fallback second.</p>
   </div>
-</div>
+  <div class="head-actions">
+    <a class="btn btn-secondary" href="{% url 'router:requests' %}">My routed requests</a>
+    {% if can_edit %}<a class="btn" href="{% url 'router:rule_create' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-plus"></use></svg>New rule</a>{% endif %}
+  </div>
+</header>
 
-<section class="card">
-  <p class="muted">The trained classifier picks a model for every prompt. A rule overrides it: if a prompt contains one of the keywords, the preferred model is tried first and the fallback second.</p>
+<section class="card" aria-labelledby="rules-title" data-enter>
+  <h2 id="rules-title"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-routing"></use></svg>Rules</h2>
   {% if rules %}
     <div class="table-wrap">
       <table>
@@ -20,31 +25,34 @@
         <tbody>
           {% for rule in rules %}
             <tr>
-              <td>{{ rule.get_category_display }}</td>
+              <th scope="row">{{ rule.get_category_display }}</th>
               <td>{{ rule.keywords }}</td>
               <td>{{ rule.preferred_model }}</td>
               <td>{{ rule.fallback_model|default:"—" }}</td>
               <td>{% if rule.score_n %}{{ rule.score_avg|floatformat:1 }} ★ <span class="muted">({{ rule.score_n }})</span>{% else %}<span class="muted">no ratings yet</span>{% endif %}</td>
               <td><span class="badge {% if rule.enabled %}success{% endif %}">{% if rule.enabled %}Enabled{% else %}Off{% endif %}</span></td>
-              {% if can_edit %}<td><a href="{% url 'router:rule_edit' rule.pk %}">Edit</a> · <a href="{% url 'router:rule_delete' rule.pk %}">Delete</a></td>{% endif %}
+              {% if can_edit %}<td class="nowrap"><a href="{% url 'router:rule_edit' rule.pk %}">Edit<span class="visually-hidden"> rule {{ rule.keywords }}</span></a> · <a href="{% url 'router:rule_delete' rule.pk %}">Delete<span class="visually-hidden"> rule {{ rule.keywords }}</span></a></td>{% endif %}
             </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   {% else %}
-    <p>No rules yet.{% if can_edit %} <a href="{% url 'router:rule_create' %}">Create one</a> to force certain prompts onto a model.{% endif %}</p>
+    <div class="empty">
+      <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-routing"></use></svg>
+      <p>No rules yet.{% if can_edit %} <a href="{% url 'router:rule_create' %}">Create one</a> to force certain prompts onto a model.{% endif %}</p>
+    </div>
   {% endif %}
 </section>
 
 <div class="grid two">
-  <section class="card">
-    <h2>Score weights</h2>
+  <section class="card" aria-labelledby="weights-title" data-reveal>
+    <h2 id="weights-title"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-sliders"></use></svg>Score weights</h2>
     {% if can_edit %}
       <form method="post" action="{% url 'router:settings' %}">
         {% csrf_token %}
         {% include "form_fields.html" with form=settings_form %}
-        <button type="submit" class="button">Save weights</button>
+        <button type="submit" class="btn">Save weights</button>
       </form>
     {% else %}
       <dl class="meta">
@@ -53,43 +61,43 @@
         <div><dt>Speed</dt><dd>×{{ settings_form.instance.speed_weight }}</dd></div>
         <div><dt>Confidence bar</dt><dd>{{ settings_form.instance.confidence_threshold }}</dd></div>
       </dl>
-      <p class="muted">Only admins can change the weights.</p>
+      <p class="small-print">Only admins can change the weights.</p>
     {% endif %}
   </section>
 
-  <section class="card">
-    <h2>Try a test prompt</h2>
-    <p class="muted">Shows which model would be picked and why. Nothing is sent to a model.</p>
+  <section class="card" aria-labelledby="test-title" data-reveal>
+    <h2 id="test-title"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-playground"></use></svg>Try a test prompt</h2>
+    <p class="small-print">Shows which model would be picked and why. Nothing is sent to a model.</p>
     <form method="post">
       {% csrf_token %}
       {% include "form_fields.html" with form=test_form %}
-      <button type="submit" class="button secondary">Show the decision</button>
+      <button type="submit" class="btn btn-secondary">Show the decision</button>
     </form>
   </section>
 </div>
 
 {% if test_result %}
-  <section class="card highlight" id="test-result">
-    <h2>Would use {{ test_result.chosen.name }}</h2>
-    <p>{{ test_result.reason }}</p>
+  <section class="card highlight" id="test-result" aria-labelledby="test-result-title" data-enter>
+    <h2 id="test-result-title">Would use {{ test_result.chosen.name }}</h2>
+    <p class="text-2">{{ test_result.reason }}</p>
     {% include "router/_score_table.html" with rows=test_result.rows %}
   </section>
 {% endif %}
 
-<section class="card">
-  <h2>Models</h2>
+<section class="card" aria-labelledby="models-title" data-reveal>
+  <h2 id="models-title"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-cpu"></use></svg>Models</h2>
   <div class="table-wrap">
     <table>
-      <thead><tr><th scope="col">Model</th><th scope="col">Tier</th><th scope="col">Input coins / 1M</th><th scope="col">Output coins / 1M</th><th scope="col">Median latency</th><th scope="col">Median cost / answer</th><th scope="col">Status</th></tr></thead>
+      <thead><tr><th scope="col">Model</th><th scope="col">Tier</th><th scope="col" class="num">Input coins / 1M</th><th scope="col" class="num">Output coins / 1M</th><th scope="col" class="num">Median latency</th><th scope="col" class="num">Median cost / answer</th><th scope="col">Status</th></tr></thead>
       <tbody>
         {% for m in models %}
           <tr>
-            <td>{{ m.name }} <code>{{ m.model_id }}</code></td>
+            <th scope="row">{{ m.name }} <code>{{ m.model_id }}</code></th>
             <td>{{ m.get_tier_display }}</td>
-            <td>{{ m.input_price_per_m|floatformat:2 }}</td>
-            <td>{{ m.output_price_per_m|floatformat:2 }}</td>
-            <td>{% if m.avg_latency_ms %}{{ m.avg_latency_ms }} ms{% else %}<span class="muted">run the benchmark</span>{% endif %}</td>
-            <td>{% if m.avg_cost %}{{ m.avg_cost|floatformat:6 }} coins{% else %}<span class="muted">run the benchmark</span>{% endif %}</td>
+            <td class="num mono">{{ m.input_price_per_m|floatformat:2 }}</td>
+            <td class="num mono">{{ m.output_price_per_m|floatformat:2 }}</td>
+            <td class="num mono">{% if m.avg_latency_ms %}{{ m.avg_latency_ms }} ms{% else %}<span class="muted">run the benchmark</span>{% endif %}</td>
+            <td class="num mono">{% if m.avg_cost %}{{ m.avg_cost|floatformat:6 }} coins{% else %}<span class="muted">run the benchmark</span>{% endif %}</td>
             <td><span class="badge {% if m.enabled %}success{% endif %}">{% if m.enabled %}Enabled{% else %}Off{% endif %}</span></td>
           </tr>
         {% endfor %}
@@ -97,17 +105,4 @@
     </table>
   </div>
 </section>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-  // Show the current value next to each slider.
-  document.querySelectorAll('input[type="range"]').forEach(function (input) {
-    var out = document.createElement("output");
-    out.className = "range-value";
-    out.textContent = input.value;
-    input.insertAdjacentElement("afterend", out);
-    input.addEventListener("input", function () { out.textContent = input.value; });
-  });
-</script>
 {% endblock %}

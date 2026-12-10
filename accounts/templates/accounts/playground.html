@@ -1,59 +1,81 @@
 {% extends "base.html" %}
-{% load costs %}
+{% load static costs %}
 {% block title %}Playground{% endblock %}
 {% block content %}
-<h1>Playground</h1>
-<div class="grid playground">
-  <section class="card">
-    <form method="post" id="playground-form">
-      {% csrf_token %}
-      {% include "form_fields.html" with form=form %}
-      <button type="submit" class="button" id="send-button">Send</button>
-    </form>
-
-    {% if result %}
-      <div class="result {% if result.status == 'error' %}result-error{% endif %}">
-        {% if result.status == 'error' %}
-          <h2>Request failed</h2>
-          <p>{{ result.error_message }}</p>
-        {% else %}
-          <h2>Response</h2>
-          <div class="response-text">{{ result.response|linebreaks }}</div>
-        {% endif %}
-        <dl class="meta">
-          <div><dt>Model</dt><dd>{{ result.model_used|default:"—" }}</dd></div>
-          <div><dt>Latency</dt><dd>{{ result.latency_ms }} ms</dd></div>
-          <div><dt>Tokens</dt><dd>{{ result.total_tokens }}</dd></div>
-          <div><dt>Cost</dt><dd>{{ result|cost }}</dd></div>
-        </dl>
-        {% if result.routing_reason %}<p class="muted"><strong>Why this model?</strong> {{ result.routing_reason }}</p>{% endif %}
-        {% if result.routing_decision %}<p><a href="{% url 'router:explain' result.pk %}">{% if result.status == 'error' %}See how the router tried each model{% else %}Explain &amp; rate this answer{% endif %} →</a></p>{% endif %}
-      </div>
-    {% endif %}
-  </section>
-
-  <aside class="card">
-    <h2>Recent requests</h2>
-    {% for log in recent_logs %}
-      <a class="recent" href="{% url 'accounts:request_detail' log.pk %}">
-        <span class="badge {{ log.status }}">{{ log.get_status_display }}</span>
-        <span class="recent-prompt">{{ log.prompt|truncatechars:60 }}</span>
-        <small class="muted">{{ log.model_used|default:"—" }} · {{ log.created_at|timesince }} ago</small>
-      </a>
-    {% empty %}
-      <p class="muted">Your requests will show up here.</p>
-    {% endfor %}
-    <p><a href="{% url 'accounts:history' %}">See all history →</a></p>
-  </aside>
+<div class="playground-hero" data-enter>
+  <h1>What should we route?</h1>
+  <p>Pick a priority and send a prompt. ModelMesh chooses the model and shows you why.</p>
 </div>
-{% endblock %}
-{% block extra_js %}
-<script>
-  // Stops double submits while the model is answering.
-  document.getElementById("playground-form").addEventListener("submit", function () {
-    var btn = document.getElementById("send-button");
-    btn.disabled = true;
-    btn.textContent = "Thinking…";
-  });
-</script>
+
+<div class="composer-wrap" data-enter>
+  <form method="post" id="playground-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="error-box" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="composer">
+      <div class="composer-inner">
+        <div class="field{% if form.prompt.errors %} has-error{% endif %}">
+          <label for="{{ form.prompt.id_for_label }}" class="visually-hidden">Prompt</label>
+          {{ form.prompt }}
+          {% for error in form.prompt.errors %}<small class="error">{{ error }}</small>{% endfor %}
+        </div>
+        <div class="composer-bar">
+          <fieldset class="segmented">
+            <legend>Priority</legend>
+            {% for value, label in form.priority.field.choices %}
+              <label><input type="radio" name="{{ form.priority.html_name }}" value="{{ value }}"{% if form.priority.value == value %} checked{% endif %}><span>{{ label }}</span></label>
+            {% endfor %}
+          </fieldset>
+          <button type="submit" class="btn send-btn" id="send-button">
+            <span data-send-label>Send</span>
+            <svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-send"></use></svg>
+          </button>
+        </div>
+        {% for error in form.priority.errors %}<small class="error">{{ error }}</small>{% endfor %}
+      </div>
+    </div>
+    <div class="composer-hint">
+      <span class="routing-note"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>Routing your prompt…</span>
+      <span><kbd>Ctrl</kbd> + <kbd>Enter</kbd> sends the prompt</span>
+    </div>
+  </form>
+</div>
+
+{% if result %}
+  <section class="answer{% if result.status == 'error' %} result-error{% endif %}" aria-labelledby="answer-title" data-enter>
+    <div class="card">
+      <div class="answer-head">
+        <span class="model-avatar{% if result.status == 'error' %} error{% endif %}" aria-hidden="true">
+          <svg class="icon"><use href="{% static 'img/icons.svg' %}#{% if result.status == 'error' %}i-alert{% else %}i-cpu{% endif %}"></use></svg>
+        </span>
+        <div>
+          <h2 id="answer-title">{% if result.status == 'error' %}Request failed{% else %}Response{% endif %}</h2>
+          <small>{% if result.model_used %}<span class="mono">{{ result.model_used }}</span>{% if result.provider %} · {{ result.provider }}{% endif %}{% else %}No model answered{% endif %}</small>
+        </div>
+        <span class="badge {{ result.status }}">{{ result.get_status_display }}</span>
+      </div>
+
+      {% if result.status == 'error' %}
+        <p>{{ result.error_message }}</p>
+      {% else %}
+        <div class="response-text">{{ result.response|linebreaks }}</div>
+      {% endif %}
+
+      <ul class="meta-chips" aria-label="Request details">
+        <li class="chip"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-gauge"></use></svg><span class="visually-hidden">Latency:</span>{{ result.latency_ms }} ms</li>
+        <li class="chip"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-cpu"></use></svg>{{ result.total_tokens }} tokens</li>
+        <li class="chip"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-coins"></use></svg><span class="visually-hidden">Cost:</span>{{ result|cost }}</li>
+        <li class="chip">Priority: {{ result.get_priority_display }}</li>
+      </ul>
+
+      {% if result.routing_reason %}
+        <p class="why"><svg class="icon" aria-hidden="true"><use href="{% static 'img/icons.svg' %}#i-info"></use></svg><span><strong>Why this model?</strong> {{ result.routing_reason }}</span></p>
+      {% endif %}
+
+      <div class="answer-actions">
+        {% if result.routing_decision %}<a class="btn btn-secondary btn-sm" href="{% url 'router:explain' result.pk %}">{% if result.status == 'error' %}See how the router tried each model{% else %}Explain &amp; rate this answer{% endif %}</a>{% endif %}
+        <a class="btn btn-ghost btn-sm" href="{% url 'accounts:request_detail' result.pk %}">Open request #{{ result.pk }}</a>
+      </div>
+    </div>
+  </section>
+{% endif %}
 {% endblock %}

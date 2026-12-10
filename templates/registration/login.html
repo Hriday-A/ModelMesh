@@ -1,14 +1,19 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Log in{% endblock %}
 {% block content %}
-<section class="card narrow">
-  <h1>Log in</h1>
-  <form method="post">
-    {% csrf_token %}
-    {% include "form_fields.html" with form=form %}
-    <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit" class="button full">Log in</button>
-  </form>
-  <p class="muted">New here? <a href="{% url 'accounts:signup' %}">Create an account</a></p>
-</section>
+<div class="auth">
+  <section class="card auth-card" aria-labelledby="auth-title" data-enter>
+    <h1 id="auth-title">Log in</h1>
+    <p class="lead">Your keys, history and usage are where you left them.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% include "form_fields.html" with form=form %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="btn btn-lg btn-block">Log in</button>
+    </form>
+    <p class="auth-switch">New here? <a href="{% url 'accounts:signup' %}">Create an account</a></p>
+  </section>
+  {% include "partials/auth_aside.html" %}
+</div>
 {% endblock %}
